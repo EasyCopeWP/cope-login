@@ -3,11 +3,10 @@ name: Build Plugin ZIP
 on:
   push:
     tags:
-      - 'v*' # Trigger on version tags like v1.0.0
+      - 'v*'
 
 jobs:
   build:
-    name: Build Plugin
     runs-on: ubuntu-latest
 
     steps:
@@ -20,11 +19,12 @@ jobs:
       - name: Copy plugin files (exclude README.md)
         run: |
           mkdir -p build/$PLUGIN_SLUG
-          rsync -av ./ build/$PLUGIN_SLUG \
-            --exclude=".git*" \
+          rsync -av ./ build/$PLUGIN_SLUG/ \
+            --exclude=".git/" \
+            --exclude=".github/" \
             --exclude="README.md" \
-            --exclude=".github" \
-            --exclude="build"
+            --exclude="build/" \
+            --exclude="*.zip"
 
       - name: Zip plugin
         run: |
