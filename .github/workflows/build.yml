@@ -3,7 +3,7 @@ name: Build Plugin ZIP
 on:
   push:
     tags:
-      - 'v*' # Trigger only on version tags like v1.0.0
+      - 'v*' # Trigger on version tags like v1.0.0
 
 jobs:
   build:
@@ -17,10 +17,14 @@ jobs:
       - name: Set plugin slug
         run: echo "PLUGIN_SLUG=cope-login" >> $GITHUB_ENV
 
-      - name: Prepare plugin folder
+      - name: Copy plugin files (exclude README.md)
         run: |
           mkdir -p build/$PLUGIN_SLUG
-          rsync -av --exclude=".git*" --exclude="README.md" --exclude="build" ./ build/$PLUGIN_SLUG
+          rsync -av ./ build/$PLUGIN_SLUG \
+            --exclude=".git*" \
+            --exclude="README.md" \
+            --exclude=".github" \
+            --exclude="build"
 
       - name: Zip plugin
         run: |
