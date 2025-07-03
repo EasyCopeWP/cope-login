@@ -10,23 +10,85 @@ defined( 'ABSPATH' ) || exit;
 
 if ( ! class_exists( 'Cope_Login_Admin' ) ) {
 
+	/**
+	 * Class Cope_Login_Admin
+	 *
+	 * Handles the admin settings page for the Cope Login plugin.
+	 */
 	class Cope_Login_Admin {
 
+		/**
+		 * Option name for the custom login slug.
+		 *
+		 * @var string
+		 */
 		private $slug_option = 'copewp_page_slug';
+
+		/**
+		 * Option name for the redirect URL.
+		 *
+		 * @var string
+		 */
 		private $redirect_option = 'copewp_page_redirect';
+
+		/**
+		 * Settings page slug.
+		 *
+		 * @var string
+		 */
 		private $settings_page = 'copewp_page_settings';
 
+		/**
+		 * Cope_Login_Admin constructor.
+		 *
+		 * Hooks into WordPress actions and filters.
+		 */
 		public function __construct() {
 			add_action( 'admin_menu', array( $this, 'add_settings_page' ) );
 			add_action( 'admin_init', array( $this, 'register_settings' ) );
-			add_filter( 'plugin_action_links_' . plugin_basename( dirname( __DIR__ ) . '/cope-login.php' ), array( $this, 'settings_link' ) );
+			add_filter(
+				'plugin_action_links_' . plugin_basename( dirname( __DIR__ ) . '/cope-login.php' ),
+				array( $this, 'settings_link' )
+			);
 			add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
+			add_action( 'wp_ajax_copewp_check_slug', array( $this, 'copewp_check_slug' ) );
 		}
 
 		/**
-		 * Enqueue admin CSS and JS for settings page.
+		 * AJAX handler to check if a slug is already used by a post, page, or custom post type.
 		 *
-		 * @param string $hook The current admin page.
+		 * @return void
+		 */
+		public function copewp_check_slug() {
+			// Only allow site admin (single site) or super admin (multisite).
+			if (
+				( is_multisite() && ! is_super_admin() ) ||
+				( ! is_multisite() && ! current_user_can( 'manage_options' ) )
+			) {
+				wp_send_json_error( 'Unauthorized', 403 );
+			}
+			$slug = isset( $_POST['slug'] ) ? sanitize_title_with_dashes( $_POST['slug'] ) : '';
+			if ( empty( $slug ) ) {
+				wp_send_json_error( 'Empty slug', 400 );
+			}
+
+			// Get all public post types (including custom post types).
+			$post_types = get_post_types( array( 'public' => true ), 'names' );
+			unset( $post_types['attachment'], $post_types['revision'] );
+
+			// Check if the slug is used by any public post type.
+			$post = get_page_by_path( $slug, OBJECT, $post_types );
+			if ( $post ) {
+				wp_send_json_success( array( 'used' => true ) );
+			}
+			wp_send_json_success( array( 'used' => false ) );
+		}
+
+		/**
+		 * Enqueue admin CSS and JS assets on the plugin's settings page.
+		 *
+		 * @param string $hook The current admin page hook.
+		 * @return void
 		 */
 		public function enqueue_assets( $hook ) {
 			if ( 'toplevel_page_' . $this->settings_page !== $hook ) {
@@ -37,7 +99,7 @@ if ( ! class_exists( 'Cope_Login_Admin' ) ) {
 				plugin_dir_url( __DIR__ ) . 'admin/css/copewp-admin.css',
 				array(),
 				'1.0'
-			 );
+			);
 			wp_enqueue_script(
 				'copewp-admin-js',
 				plugin_dir_url( __DIR__ ) . 'admin/js/copewp-admin.js',
@@ -47,11 +109,20 @@ if ( ! class_exists( 'Cope_Login_Admin' ) ) {
 			);
 		}
 
+		/**
+		 * Add the settings page to the WordPress admin menu.
+		 *
+		 * Only visible to site admin or super admin.
+		 *
+		 * @return void
+		 */
 		public function add_settings_page() {
+			// Only allow admin (single site) or super admin (multisite) to see the menu.
+			$capability = is_multisite() ? 'manage_network' : 'manage_options';
 			add_menu_page(
 				__( 'Cope Login Settings', 'cope-login' ),
 				__( 'Cope Login', 'cope-login' ),
-				'manage_options',
+				$capability,
 				$this->settings_page,
 				array( $this, 'render_settings_page' ),
 				'dashicons-shield-alt',
@@ -59,6 +130,12 @@ if ( ! class_exists( 'Cope_Login_Admin' ) ) {
 			);
 		}
 
+		/**
+		 * Add a "Settings" link to the plugins list page.
+		 *
+		 * @param array $links Existing plugin action links.
+		 * @return array Modified plugin action links.
+		 */
 		public function settings_link( $links ) {
 			$url = admin_url( 'admin.php?page=' . $this->settings_page );
 			array_unshift(
@@ -72,6 +149,11 @@ if ( ! class_exists( 'Cope_Login_Admin' ) ) {
 			return $links;
 		}
 
+		/**
+		 * Register settings, sections, and fields for the plugin.
+		 *
+		 * @return void
+		 */
 		public function register_settings() {
 			register_setting(
 				'copewp_page_settings_group',
@@ -119,8 +201,23 @@ if ( ! class_exists( 'Cope_Login_Admin' ) ) {
 			);
 		}
 
+		/**
+		 * Render the plugin settings page.
+		 *
+		 * @return void
+		 */
 		public function render_settings_page() {
-			$login_url = $this->get_login_url();
+			// Only allow admin (single site) or super admin (multisite) to view the page.
+			if (
+				( is_multisite() && ! is_super_admin() ) ||
+				( ! is_multisite() && ! current_user_can( 'manage_options' ) )
+			) {
+				wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'cope-login' ) );
+			}
+			$login_url     = $this->get_login_url();
+			$login_slug    = get_option( $this->slug_option, 'login' );
+			$redirect_slug = get_option( $this->redirect_option, '' );
+			$home_url      = trailingslashit( home_url() );
 			?>
 			<div class="wrap" id="copewp-login-settings-wrap">
 				<h1>
@@ -141,15 +238,71 @@ if ( ! class_exists( 'Cope_Login_Admin' ) ) {
 						?>
 						<br />
 						<span class="copewp-warning">
-							<?php esc_html_e( 'Don’t forget to bookmark your new login page — you’ll need it to access your site.', 'cope-login' ); ?>
+							<?php esc_html_e( 'Make sure to bookmark this page. If you lose this URL, you may not be able to log in!', 'cope-login' ); ?>
 						</span>
 					</div>
 				<?php endif; ?>
 				<div class="copewp-fields">
-					<form method="post" action="options.php">
+					<form method="post" action="options.php" autocomplete="off">
 						<?php
 						settings_fields( 'copewp_page_settings_group' );
-						do_settings_sections( $this->settings_page );
+						?>
+						<table class="form-table">
+							<tr>
+								<th scope="row">
+									<label for="<?php echo esc_attr( $this->slug_option ); ?>">
+										<?php esc_html_e( 'Login URL', 'cope-login' ); ?>
+									</label>
+								</th>
+								<td>
+									<div class="copewp-url-row">
+										<code><?php echo esc_html( $home_url ); ?></code>
+										<input
+											type="text"
+											id="<?php echo esc_attr( $this->slug_option ); ?>"
+											name="<?php echo esc_attr( $this->slug_option ); ?>"
+											value="<?php echo esc_attr( $login_slug ); ?>"
+											class="regular-text"
+											maxlength="64"
+											placeholder="<?php esc_attr_e( 'your-login', 'cope-login' ); ?>"
+											autocomplete="off"
+										/>
+										<code>/</code>
+									</div>
+									<p class="description" id="copewp-login-url-preview" data-home="<?php echo esc_attr( $home_url ); ?>">
+										<?php echo esc_html( $home_url . $login_slug . '/' ); ?>
+									</p>
+									<p class="copewp-url-error" id="copewp-slug-error" style="display:none;"></p>
+								</td>
+							</tr>
+							<tr>
+								<th scope="row">
+									<label for="<?php echo esc_attr( $this->redirect_option ); ?>">
+										<?php esc_html_e( 'Redirect URL', 'cope-login' ); ?>
+									</label>
+								</th>
+								<td>
+									<div class="copewp-url-row">
+										<code><?php echo esc_html( $home_url ); ?></code>
+										<input
+											type="text"
+											id="<?php echo esc_attr( $this->redirect_option ); ?>"
+											name="<?php echo esc_attr( $this->redirect_option ); ?>"
+											value="<?php echo esc_attr( $redirect_slug ); ?>"
+											class="regular-text"
+											maxlength="64"
+											placeholder="<?php esc_attr_e( 'redirect-url', 'cope-login' ); ?>"
+											autocomplete="off"
+										/>
+										<code>/</code>
+									</div>
+									<p class="description">
+										<?php esc_html_e( 'If someone visits wp-login.php, they will be redirected here. Leave empty to redirect to the homepage.', 'cope-login' ); ?>
+									</p>
+								</td>
+							</tr>
+						</table>
+						<?php
 						submit_button( __( 'Save Changes', 'cope-login' ), 'primary', '', true, array( 'style' => 'margin-top: 24px;' ) );
 						?>
 					</form>
@@ -158,88 +311,84 @@ if ( ! class_exists( 'Cope_Login_Admin' ) ) {
 			<?php
 		}
 
+		/**
+		 * Output the section description for the settings.
+		 *
+		 * @return void
+		 */
 		public function section_description() {
 			echo '<p>' . esc_html__( 'Customize your login page and where users are redirected if they try to access the default login page.', 'cope-login' ) . '</p>';
 		}
 
-		public function slug_field() {
-			$value    = get_option( $this->slug_option, 'login' );
-			$home_url = trailingslashit( home_url() );
-			?>
-			<table class="form-table">
-				<tr>
-					<th scope="row"><label for="<?php echo esc_attr( $this->slug_option ); ?>"><?php esc_html_e( 'Login URL', 'cope-login' ); ?></label></th>
-					<td>
-						<div style="display:flex;align-items:center;gap:10px;">
-							<code><?php echo esc_html( $home_url ); ?></code>
-							<input
-								type="text"
-								id="<?php echo esc_attr( $this->slug_option ); ?>"
-								name="<?php echo esc_attr( $this->slug_option ); ?>"
-								value="<?php echo esc_attr( $value ); ?>"
-								class="regular-text"
-								maxlength="64"
-								placeholder="<?php esc_attr_e( 'your-login', 'cope-login' ); ?>"
-								title="<?php esc_attr_e( 'This will be your new login URL slug. Example: your-login', 'cope-login' ); ?>"
-								autocomplete="off"
-							/>
-							<code>/</code>
-						</div>
-						<p class="description">
-							<?php esc_html_e( 'This will be your new login URL slug. Example: https://yoursite.com/your-login/', 'cope-login' ); ?>
-						</p>
-					</td>
-				</tr>
-			</table>
-			<?php
-		}
+		/**
+		 * Placeholder for the login slug field callback.
+		 *
+		 * @return void
+		 */
+		public function slug_field() {}
 
-		public function redirect_field() {
-			$value    = get_option( $this->redirect_option, '' );
-			$home_url = trailingslashit( home_url() );
-			?>
-			<table class="form-table">
-				<tr>
-					<th scope="row"><label for="<?php echo esc_attr( $this->redirect_option ); ?>"><?php esc_html_e( 'Redirect URL', 'cope-login' ); ?></label></th>
-					<td>
-						<div style="display:flex;align-items:center;gap:10px;">
-							<code><?php echo esc_html( $home_url ); ?></code>
-							<input
-								type="text"
-								id="<?php echo esc_attr( $this->redirect_option ); ?>"
-								name="<?php echo esc_attr( $this->redirect_option ); ?>"
-								value="<?php echo esc_attr( $value ); ?>"
-								class="regular-text"
-								maxlength="64"
-								placeholder="<?php esc_attr_e( 'redirect-url', 'cope-login' ); ?>"
-								title="<?php esc_attr_e( 'Leave this empty to redirect to homepage.', 'cope-login' ); ?>"
-								autocomplete="off"
-							/>
-							<code>/</code>
-						</div>
-						<p class="description">
-							<?php esc_html_e( 'If someone visits wp-login.php, they will be redirected here. Leave empty to redirect to the homepage.', 'cope-login' ); ?>
-						</p>
-					</td>
-				</tr>
-			</table>
-			<?php
-		}
+		/**
+		 * Placeholder for the redirect URL field callback.
+		 *
+		 * @return void
+		 */
+		public function redirect_field() {}
 
+		/**
+		 * Sanitize the login slug before saving.
+		 *
+		 * Only allow admin/super admin to change.
+		 *
+		 * @param string $value The slug value entered by the user.
+		 * @return string The sanitized slug.
+		 */
 		public function sanitize_slug( $value ) {
+			// Only allow admin (single site) or super admin (multisite) to save.
+			if ( is_multisite() && ! is_super_admin() ) {
+				add_settings_error( $this->slug_option, 'not_super_admin', __( 'Only the network super admin can change this setting.', 'cope-login' ) );
+				return get_option( $this->slug_option, 'login' );
+			}
+			if ( ! is_multisite() && ! current_user_can( 'manage_options' ) ) {
+				add_settings_error( $this->slug_option, 'not_admin', __( 'Only the site admin can change this setting.', 'cope-login' ) );
+				return get_option( $this->slug_option, 'login' );
+			}
 			$value = sanitize_title_with_dashes( $value );
 			if ( in_array( $value, array( 'wp-login', 'wp-admin', 'admin', '' ), true ) ) {
 				add_settings_error( $this->slug_option, 'invalid_slug', __( 'This slug is not allowed.', 'cope-login' ) );
 				return get_option( $this->slug_option, 'login' );
 			}
+
+			// Check for collisions with any public post type.
+			$post_types = get_post_types( array( 'public' => true ), 'names' );
+			unset( $post_types['attachment'], $post_types['revision'] );
+			$post = get_page_by_path( $value, OBJECT, $post_types );
+			if ( $post ) {
+				add_settings_error( $this->slug_option, 'used_slug', __( 'This slug is already used by a post, page, or custom post type.', 'cope-login' ) );
+				return get_option( $this->slug_option, 'login' );
+			}
+
 			return $value;
 		}
 
+		/**
+		 * Sanitize the redirect URL before saving.
+		 *
+		 * @param string $value The redirect value entered by the user.
+		 * @return string The sanitized redirect.
+		 */
 		public function sanitize_redirect( $value ) {
-			$value = sanitize_title_with_dashes( $value );
-			return $value;
+			$value = trim( $value );
+			if ( $value === '' ) {
+				return '';
+			}
+			return sanitize_title_with_dashes( $value );
 		}
 
+		/**
+		 * Get the full login URL based on the user's settings.
+		 *
+		 * @return string The login URL.
+		 */
 		private function get_login_url() {
 			$slug = get_option( $this->slug_option, 'login' );
 			if ( get_option( 'permalink_structure' ) ) {

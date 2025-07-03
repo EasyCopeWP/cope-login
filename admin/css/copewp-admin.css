@@ -89,6 +89,16 @@
 	margin: 4px 0 0;
 }
 
+#copewp-login-settings-wrap .copewp-url-error {
+    font-size: 13px;
+    color: #b32d2e;
+    margin: 4px 0 0;
+}
+#copewp-login-settings-wrap .copewp-fields input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 @media (max-width: 700px) {
 	#copewp-login-settings-wrap .copewp-fields {
 		padding: 12px 8px 4px 8px;
@@ -100,3 +110,4 @@
 		font-size: 14px;
 	}
 }
+
