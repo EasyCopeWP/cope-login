@@ -1,0 +1,34 @@
+name: Build Plugin ZIP
+
+on:
+  push:
+    tags:
+      - 'v*' # Trigger only on version tags like v1.0.0
+
+jobs:
+  build:
+    name: Build Plugin
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set plugin slug
+        run: echo "PLUGIN_SLUG=cope-login" >> $GITHUB_ENV
+
+      - name: Prepare plugin folder
+        run: |
+          mkdir -p build/$PLUGIN_SLUG
+          rsync -av --exclude=".git*" --exclude="README.md" --exclude="build" ./ build/$PLUGIN_SLUG
+
+      - name: Zip plugin
+        run: |
+          cd build
+          zip -r "${PLUGIN_SLUG}.zip" "$PLUGIN_SLUG"
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: cope-login
+          path: build/cope-login.zip
