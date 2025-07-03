@@ -1,0 +1,102 @@
+#copewp-login-settings-wrap .notice-warning {
+	background: #fff8c4;
+	border-left: 4px solid #ffdc00;
+	padding: 15px;
+	margin-bottom: 25px;
+	border-radius: 4px;
+	font-size: 16px;
+}
+
+#copewp-login-settings-wrap .copewp-fields {
+	background: #fff;
+	border: 1px solid #ccd0d4;
+	padding: 24px 24px 8px 24px;
+	border-radius: 4px;
+	max-width: 90vw;
+	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+
+#copewp-login-settings-wrap .copewp-fields .form-table {
+	width: 100%;
+}
+
+#copewp-login-settings-wrap .copewp-fields .form-table th {
+	width: 140px;
+	vertical-align: top;
+	padding-top: 10px;
+	font-weight: 600;
+	font-size: 14px;
+	color: #23282d;
+}
+
+#copewp-login-settings-wrap .copewp-fields .form-table td {
+	padding-bottom: 20px;
+}
+
+#copewp-login-settings-wrap h1 .dashicons {
+	color: #2271b1;
+	margin-right: 6px;
+}
+
+#copewp-login-settings-wrap .copewp-login-url-box {
+	background: #eaf6ff;
+	border: 1px solid #b6e0fe;
+	margin-bottom: 22px;
+	border-radius: 4px;
+	padding: 16px 20px;
+	font-size: 15px;
+}
+
+#copewp-login-settings-wrap .copewp-login-url-box strong a {
+	font-weight: bold;
+	color: #0073aa;
+	text-decoration: none;
+}
+
+#copewp-login-settings-wrap .form-table .copewp-url-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+#copewp-login-settings-wrap .form-table input[type="text"].regular-text {
+	max-width: 240px;
+	width: 100%;
+	font-size: 14px;
+	padding: 6px 8px;
+	line-height: 1.5;
+}
+
+#copewp-login-settings-wrap .form-table code {
+	background: #f6f8fa;
+	padding: 4px 8px;
+	border-radius: 4px;
+	font-family: monospace;
+	font-size: 13px;
+	color: #555d66;
+}
+
+#copewp-login-settings-wrap .copewp-warning {
+	color: #b32d2e;
+	font-weight: 600;
+	display: block;
+	margin-top: 10px; /* add spacing from content above */
+}
+
+#copewp-login-settings-wrap .form-table .description {
+	font-size: 13px;
+	color: #555d66;
+	margin: 4px 0 0;
+}
+
+@media (max-width: 700px) {
+	#copewp-login-settings-wrap .copewp-fields {
+		padding: 12px 8px 4px 8px;
+		max-width: 100%;
+	}
+
+	#copewp-login-settings-wrap .copewp-fields .form-table th {
+		width: 100px;
+		font-size: 14px;
+	}
+}
