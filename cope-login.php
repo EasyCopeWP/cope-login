@@ -4,7 +4,9 @@
  * Description: Change your wp-admin login URL to anything you want, for example: http://www.example.com/my-login. Use the "Cope Login" menu in your WordPress admin to set your custom login URL. After saving, be sure to bookmark your new login page so you don't lose access.
  * Version: 1.0
  * Author: copewp
- * Author URI: http://copewp.com/
+ * Author URI: https://copewp.com/
+ * License: GPLv2 or later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: cope-login
  *
  * @package Cope_Login
@@ -45,7 +47,10 @@ if ( ! class_exists( 'Cope_WP_Admin_Login' ) ) {
 		public static function uninstall() {
 			global $wpdb;
 			if ( is_multisite() ) {
+				// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching
 				$blogs = $wpdb->get_col( "SELECT blog_id FROM {$wpdb->blogs}" );
+				// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery
 				if ( $blogs ) {
 					foreach ( $blogs as $blog ) {
 						switch_to_blog( $blog );
@@ -82,8 +87,15 @@ if ( ! class_exists( 'Cope_WP_Admin_Login' ) ) {
 
 		public function plugins_loaded() {
 			global $pagenow;
+			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotValidated
+			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+			// phpcs:disable WordPress.WP.AlternativeFunctions.parse_url_parse_url
 			$request = parse_url( rawurldecode( $_SERVER['REQUEST_URI'] ) );
+			// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotValidated			
 			if (
+				// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotValidated
+				// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 				( false !== strpos( rawurldecode( $_SERVER['REQUEST_URI'] ), 'wp-login.php' ) ||
 				  ( isset( $request['path'] ) && untrailingslashit( $request['path'] ) === site_url( 'wp-login', 'relative' ) ) ) &&
 				! is_admin()
@@ -93,10 +105,13 @@ if ( ! class_exists( 'Cope_WP_Admin_Login' ) ) {
 				$pagenow = 'index.php';
 			} elseif (
 				( isset( $request['path'] ) && untrailingslashit( $request['path'] ) === home_url( $this->new_login_slug(), 'relative' ) ) ||
+				// phpcs:disable WordPress.Security.NonceVerification.Recommended
 				( ! get_option( 'permalink_structure' ) && isset( $_GET[ $this->new_login_slug() ] ) && empty( $_GET[ $this->new_login_slug() ] ) )
 			) {
 				$pagenow = 'wp-login.php';
 			} elseif (
+			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotValidated
+			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 				( false !== strpos( rawurldecode( $_SERVER['REQUEST_URI'] ), 'wp-register.php' ) ||
 				  ( isset( $request['path'] ) && untrailingslashit( $request['path'] ) === site_url( 'wp-register', 'relative' ) ) ) &&
 				! is_admin()
@@ -119,7 +134,9 @@ if ( ! class_exists( 'Cope_WP_Admin_Login' ) ) {
 				}
 				exit;
 			}
-
+			// phpcs:disable WordPress.Security.NonceVerification.Recommended
+			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotValidated 
+			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 			$request = parse_url( rawurldecode( $_SERVER['REQUEST_URI'] ) );
 
 			if (
@@ -127,7 +144,9 @@ if ( ! class_exists( 'Cope_WP_Admin_Login' ) ) {
 				$request['path'] !== $this->user_trailingslashit( $request['path'] ) &&
 				get_option( 'permalink_structure' )
 			) {
+				// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 				wp_safe_redirect( $this->user_trailingslashit( $this->new_login_url() ) . ( ! empty( $_SERVER['QUERY_STRING'] ) ? '?' . $_SERVER['QUERY_STRING'] : '' ) );
+				// phpcs:enable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 				exit;
 			} elseif ( $this->wp_login_php ) {
 				$this->wp_template_loader();

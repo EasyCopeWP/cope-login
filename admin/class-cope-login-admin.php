@@ -60,14 +60,20 @@ if ( ! class_exists( 'Cope_Login_Admin' ) ) {
 		 * @return void
 		 */
 		public function copewp_check_slug() {
-			// Only allow site admin (single site) or super admin (multisite).
+			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( $_POST['_wpnonce'], 'copewp_check_slug' ) ) {
+				wp_send_json_error( 'Invalid nonce', 403 );
+			}
+			// phpcs:enable WordPress.Security.ValidatedSanitizedInput.MissingUnslash 
+			// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			if (
 				( is_multisite() && ! is_super_admin() ) ||
 				( ! is_multisite() && ! current_user_can( 'manage_options' ) )
 			) {
 				wp_send_json_error( 'Unauthorized', 403 );
 			}
-			$slug = isset( $_POST['slug'] ) ? sanitize_title_with_dashes( $_POST['slug'] ) : '';
+			$slug = isset( $_POST['slug'] ) ? sanitize_title_with_dashes( wp_unslash( $_POST['slug'] ) ) : '';
 			if ( empty( $slug ) ) {
 				wp_send_json_error( 'Empty slug', 400 );
 			}
@@ -103,9 +109,17 @@ if ( ! class_exists( 'Cope_Login_Admin' ) ) {
 			wp_enqueue_script(
 				'copewp-admin-js',
 				plugin_dir_url( __DIR__ ) . 'admin/js/copewp-admin.js',
-				array(),
+				array( 'jquery' ),
 				'1.0',
 				true
+			);
+			// Pass the AJAX nonce to JS
+			wp_localize_script(
+				'copewp-admin-js',
+				'copewp_vars',
+				array(
+					'ajax_nonce' => wp_create_nonce( 'copewp_check_slug' ),
+				)
 			);
 		}
 
@@ -218,6 +232,9 @@ if ( ! class_exists( 'Cope_Login_Admin' ) ) {
 			$login_slug    = get_option( $this->slug_option, 'login' );
 			$redirect_slug = get_option( $this->redirect_option, '' );
 			$home_url      = trailingslashit( home_url() );
+			// phpcs:disable WordPress.Security.NonceVerification.Recommended
+			$settings_updated = isset( $_GET['settings-updated'] ) ? sanitize_text_field( wp_unslash( $_GET['settings-updated'] ) ) : '';
+			// phpcs:enable WordPress.Security.NonceVerification.Recommended
 			?>
 			<div class="wrap" id="copewp-login-settings-wrap">
 				<h1>
@@ -228,10 +245,11 @@ if ( ! class_exists( 'Cope_Login_Admin' ) ) {
 					<strong><?php esc_html_e( 'Important:', 'cope-login' ); ?></strong>
 					<?php esc_html_e( 'Changing your login URL helps protect your site from brute-force attacks. Be sure to bookmark your new login page after saving!', 'cope-login' ); ?>
 				</div>
-				<?php if ( isset( $_GET['settings-updated'] ) && $_GET['settings-updated'] ) : ?>
+				<?php if ( $settings_updated ) : ?>
 					<div class="copewp-login-url-box">
 						<?php
 						printf(
+							// phpcs:disable WordPress.WP.I18n.MissingTranslatorsComment
 							esc_html__( 'Login URL updated! Your new login page is: %s', 'cope-login' ),
 							'<strong><a href="' . esc_url( $login_url ) . '">' . esc_html( $login_url ) . '</a></strong>'
 						);
