@@ -19,12 +19,15 @@ jobs:
       - name: Copy plugin files (exclude README.md)
         run: |
           mkdir -p build/$PLUGIN_SLUG
-          rsync -av ./ build/$PLUGIN_SLUG/ \
+          rsync -av \
             --exclude=".git/" \
             --exclude=".github/" \
             --exclude="README.md" \
+            --exclude="**/README.md" \
             --exclude="build/" \
-            --exclude="*.zip"
+            --exclude="*.zip" \
+            ./ build/$PLUGIN_SLUG/
+          ls -lR build/$PLUGIN_SLUG/
 
       - name: Zip plugin
         run: |
