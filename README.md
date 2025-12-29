@@ -1,6 +1,6 @@
 # Cope Login
 
-**Cope Login** allows you to change your WordPress login URL from the default `wp-login.php` or `/wp-admin` to anything you like. This helps protect your site from brute-force attacks and automated login attempts by making your login page harder to find.
+**Change your WordPress login URL from the default `wp-login.php` or `/wp-admin` to anything you like. This helps protect your site from brute-force attacks and automated login attempts by making your login page harder to find.**
 
 ## Features
 
@@ -60,10 +60,16 @@ Cope Login is lightweight and should not conflict with most plugins. However, if
 ### 1.0
 
 - Initial release
+- Custom login URL feature
+- Admin settings page
+- Redirect from wp-login.php
+- Slug validation (avoid conflicts with posts/pages)
+- Multisite support
+- AJAX check for slug availability
 
 ## Credits
 
-Developed by [copewp](http://copewp.com/)
+Developed by [copewp](https://copewp.com/)
 
 ## License
 
