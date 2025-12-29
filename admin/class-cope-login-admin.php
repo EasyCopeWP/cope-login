@@ -8,14 +8,14 @@
 
 defined( 'ABSPATH' ) || exit;
 
-if ( ! class_exists( 'Cope_Login_Admin' ) ) {
+if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 
 	/**
-	 * Class Cope_Login_Admin
+	 * Class Copewp_Login_Admin
 	 *
 	 * Handles the admin settings page for the Cope Login plugin.
 	 */
-	class Cope_Login_Admin {
+	class Copewp_Login_Admin {
 
 		/**
 		 * Option name for the custom login slug.
@@ -39,7 +39,7 @@ if ( ! class_exists( 'Cope_Login_Admin' ) ) {
 		private $settings_page = 'copewp_page_settings';
 
 		/**
-		 * Cope_Login_Admin constructor.
+		 * Copewp_Login_Admin constructor.
 		 *
 		 * Hooks into WordPress actions and filters.
 		 */
@@ -62,7 +62,7 @@ if ( ! class_exists( 'Cope_Login_Admin' ) ) {
 		public function copewp_check_slug() {
 			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-			if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( $_POST['_wpnonce'], 'copewp_check_slug' ) ) {
+			if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'copewp_check_slug' ) ) {
 				wp_send_json_error( 'Invalid nonce', 403 );
 			}
 			// phpcs:enable WordPress.Security.ValidatedSanitizedInput.MissingUnslash 
@@ -133,15 +133,19 @@ if ( ! class_exists( 'Cope_Login_Admin' ) ) {
 		public function add_settings_page() {
 			// Only allow admin (single site) or super admin (multisite) to see the menu.
 			$capability = is_multisite() ? 'manage_network' : 'manage_options';
-			add_menu_page(
-				__( 'Cope Login Settings', 'cope-login' ),
-				__( 'Cope Login', 'cope-login' ),
-				$capability,
-				$this->settings_page,
-				array( $this, 'render_settings_page' ),
-				'dashicons-shield-alt',
-				60
-			);
+
+			// Prevent duplicate menu pages if the hook fires multiple times.
+			if ( ! has_action( 'toplevel_page_' . $this->settings_page ) ) {
+				add_menu_page(
+					__( 'Cope Login Settings', 'cope-login' ),
+					__( 'Cope Login', 'cope-login' ),
+					$capability,
+					$this->settings_page,
+					array( $this, 'render_settings_page' ),
+					'dashicons-shield-alt',
+					60
+				);
+			}
 		}
 
 		/**
@@ -191,28 +195,9 @@ if ( ! class_exists( 'Cope_Login_Admin' ) ) {
 				)
 			);
 
-			add_settings_section(
-				'copewp_page_section_main',
-				'',
-				array( $this, 'section_description' ),
-				$this->settings_page
-			);
+			// add_settings_section call removed as we render manually.
 
-			add_settings_field(
-				$this->slug_option,
-				__( 'Login URL', 'cope-login' ),
-				array( $this, 'slug_field' ),
-				$this->settings_page,
-				'copewp_page_section_main'
-			);
-
-			add_settings_field(
-				$this->redirect_option,
-				__( 'Redirect URL', 'cope-login' ),
-				array( $this, 'redirect_field' ),
-				$this->settings_page,
-				'copewp_page_section_main'
-			);
+			// add_settings_field calls removed as we render manually.
 		}
 
 		/**

@@ -16,19 +16,19 @@ defined( 'ABSPATH' ) or die();
 
 require_once plugin_dir_path( __FILE__ ) . 'admin/class-cope-login-admin.php';
 
-if ( ! class_exists( 'Cope_WP_Admin_Login' ) ) {
+if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 
-	class Cope_WP_Admin_Login {
+	class Copewp_Admin_Login {
 		private $wp_login_php;
 
 		private $slug_option = 'copewp_page_slug';
 		private $redirect_option = 'copewp_page_redirect';
 
 		public function __construct() {
-			new Cope_Login_Admin();
+			new Copewp_Login_Admin();
 
 			register_activation_hook( __FILE__, array( $this, 'activate' ) );
-			register_uninstall_hook( __FILE__, array( 'Cope_WP_Admin_Login', 'uninstall' ) );
+			register_uninstall_hook( __FILE__, array( 'Copewp_Admin_Login', 'uninstall' ) );
 
 			add_action( 'plugins_loaded', array( $this, 'plugins_loaded' ), 1 );
 			add_action( 'wp_loaded', array( $this, 'wp_loaded' ) );
@@ -91,12 +91,13 @@ if ( ! class_exists( 'Cope_WP_Admin_Login' ) ) {
 			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 			// phpcs:disable WordPress.WP.AlternativeFunctions.parse_url_parse_url
-			$request = parse_url( rawurldecode( $_SERVER['REQUEST_URI'] ) );
+			$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+			$request     = parse_url( rawurldecode( $request_uri ) );
 			// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotValidated			
 			if (
 				// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotValidated
 				// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-				( false !== strpos( rawurldecode( $_SERVER['REQUEST_URI'] ), 'wp-login.php' ) ||
+				( false !== strpos( rawurldecode( $request_uri ), 'wp-login.php' ) ||
 				  ( isset( $request['path'] ) && untrailingslashit( $request['path'] ) === site_url( 'wp-login', 'relative' ) ) ) &&
 				! is_admin()
 			) {
@@ -112,7 +113,7 @@ if ( ! class_exists( 'Cope_WP_Admin_Login' ) ) {
 			} elseif (
 			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotValidated
 			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-				( false !== strpos( rawurldecode( $_SERVER['REQUEST_URI'] ), 'wp-register.php' ) ||
+				( false !== strpos( rawurldecode( $request_uri ), 'wp-register.php' ) ||
 				  ( isset( $request['path'] ) && untrailingslashit( $request['path'] ) === site_url( 'wp-register', 'relative' ) ) ) &&
 				! is_admin()
 			) {
@@ -137,7 +138,8 @@ if ( ! class_exists( 'Cope_WP_Admin_Login' ) ) {
 			// phpcs:disable WordPress.Security.NonceVerification.Recommended
 			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotValidated 
 			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-			$request = parse_url( rawurldecode( $_SERVER['REQUEST_URI'] ) );
+			$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+			$request     = parse_url( rawurldecode( $request_uri ) );
 
 			if (
 				'wp-login.php' === $pagenow &&
@@ -149,22 +151,64 @@ if ( ! class_exists( 'Cope_WP_Admin_Login' ) ) {
 				// phpcs:enable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 				exit;
 			} elseif ( $this->wp_login_php ) {
-				$this->wp_template_loader();
+				$this->render_404_page();
 			} elseif ( 'wp-login.php' === $pagenow ) {
 				global $error, $interim_login, $action, $user_login;
-				require_once ABSPATH . 'wp-login.php';
+				$this->render_login_page();
 				exit;
 			}
 		}
 
-		private function wp_template_loader() {
-			global $pagenow;
-			$pagenow = 'index.php';
-			if ( ! defined( 'WP_USE_THEMES' ) ) {
-				define( 'WP_USE_THEMES', true );
-			}
-			wp();
-			require_once ABSPATH . WPINC . '/template-loader.php';
+		private function render_404_page() {
+			global $wp_query;
+			$wp_query->set_404();
+			status_header( 404 );
+			include get_query_template( '404' );
+			exit;
+		}
+
+		private function render_login_page() {
+			// Enqueue login styles.
+			add_action( 'login_enqueue_scripts', function () {
+				wp_enqueue_style( 'login' );
+			} );
+
+			// Output the login page.
+			?>
+			<!DOCTYPE html>
+			<html <?php language_attributes(); ?>>
+			<head>
+				<meta charset="<?php bloginfo( 'charset' ); ?>">
+				<meta name="viewport" content="width=device-width, initial-scale=1.0">
+				<title><?php echo esc_html__( 'Log In', 'cope-login' ); ?></title>
+				<?php
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+				do_action( 'login_enqueue_scripts' );
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+				do_action( 'login_head' );
+				?>
+			</head>
+			<body class="login">
+				<div id="login">
+					<h1><a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php bloginfo( 'name' ); ?></a></h1>
+					<?php wp_login_form(); ?>
+					<p id="nav">
+						<a href="<?php echo esc_url( wp_lostpassword_url() ); ?>"><?php esc_html_e( 'Lost your password?', 'cope-login' ); ?></a>
+					</p>
+					<p id="backtoblog">
+						<a href="<?php echo esc_url( home_url( '/' ) ); ?>">&larr; <?php
+						/* translators: %s: Site name */
+						printf( esc_html__( 'Go to %s', 'cope-login' ), esc_html( get_bloginfo( 'name' ) ) );
+						?></a>
+					</p>
+				</div>
+				<?php
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+				do_action( 'login_footer' );
+				?>
+			</body>
+			</html>
+			<?php
 			exit;
 		}
 
@@ -215,6 +259,6 @@ if ( ! class_exists( 'Cope_WP_Admin_Login' ) ) {
 		}
 	}
 
-	new Cope_WP_Admin_Login();
+	new Copewp_Admin_Login();
 }
 ?>
