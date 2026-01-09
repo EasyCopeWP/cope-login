@@ -1,11 +1,10 @@
 === Cope Login ===
 Contributors: copewp
-Tags: login, admin, custom login, wp-login, wp-admin, security
+Tags: login, admin, custom login, wp-login, wp-admin
 Requires at least: 5.0
 Requires PHP: 7.2
-Stable tag: 1.0
+Stable tag: 1.0.0
 Tested up to: 6.9
-Tags: login, custom-url, security, wp-admin, hide-login
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -70,18 +69,12 @@ Cope Login is lightweight and compatible with most plugins. Avoid using it with 
 
 == Changelog ==
 
-= 1.0 =
+= 1.0.0 =
 * Initial release
-* Custom login URL feature
-* Admin settings page
-* Redirect from wp-login.php
-* Slug validation (avoid conflicts with posts/pages)
-* Multisite support
-* AJAX check for slug availability
 
 == Upgrade Notice ==
 
-= 1.0 =
+= 1.0.0 =
 Initial release — customize your login URL and protect your login page.
 
 == Credits ==
