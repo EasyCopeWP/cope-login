@@ -3,7 +3,7 @@ Contributors: copewp
 Tags: login, admin, custom login, wp-login, wp-admin
 Requires at least: 5.0
 Requires PHP: 7.2
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 Tested up to: 6.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -22,6 +22,11 @@ Change your WordPress login URL from `/wp-login.php` to something custom and sec
 * Optional redirect if someone tries to access `wp-login.php`
 * Easy-to-use settings page in the WordPress admin
 * No edits to Permalinks or WordPress core files required
+* **New in v1.1:** Customize the login page:
+  - Upload a custom logo with optional homepage link
+  - Set background color or upload a background image
+  - Customize login form fields and button styles
+  - Add a custom tagline above the form and footer text
 
 == Installation ==
 
@@ -29,14 +34,16 @@ Change your WordPress login URL from `/wp-login.php` to something custom and sec
 2. Activate the plugin through the 'Plugins' screen in WordPress.
 3. Go to **Cope Login** in your admin menu.
 4. Set your desired custom login URL and (optionally) a redirect URL.
+5. (Optional) Go to the **Login Page Customization** tab to personalize your login page.
 
 == Usage ==
 
 1. Go to **Cope Login** in your admin sidebar.
 2. Enter your custom login URL slug (e.g., `my-login`).
 3. (Optional) Set a redirect slug for users who visit `wp-login.php`.
-4. Click **Save Changes**.
-5. **Important:** Bookmark your new login URL. If you lose it, you may not be able to log in.
+4. Customize your login page under the **Login Page Customization** tab.
+5. Click **Save Changes**.
+6. **Important:** Bookmark your new login URL. If you lose it, you may not be able to log in.
 
 **Example:**  
 If your site is at `https://www.example.com` and you set your login URL to `my-login`, your new login page will be:  
@@ -69,10 +76,23 @@ Cope Login is lightweight and compatible with most plugins. Avoid using it with 
 
 == Changelog ==
 
+= 1.1.0 =
+* Added core login page customization:
+  - Upload a custom logo with optional homepage link.
+  - Set background color or upload a background image.
+  - Customize login form fields and button styles.
+  - Add a custom tagline above the form and footer text.
+* New "Login Page Customization" tab in admin settings.
+* Dynamic CSS enqueued on login page based on saved settings.
+* Filters added for logo URL, hover title, and custom login messages.
+
 = 1.0.0 =
 * Initial release
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Added core login page customization options for logo, background, form styles, and custom text. Update to personalize your login page easily.
 
 = 1.0.0 =
 Initial release — customize your login URL and protect your login page.
