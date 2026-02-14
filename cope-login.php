@@ -40,7 +40,7 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 
 			// Customization hooks.
 			add_filter( 'login_headerurl', array( $this, 'login_headerurl' ) );
-			add_filter( 'login_headertitle', array( $this, 'login_headertitle' ) );
+			add_filter( 'login_headertext', array( $this, 'login_headertext' ) );
 			add_filter( 'login_message', array( $this, 'login_message' ) );
 			add_action( 'login_footer', array( $this, 'login_footer' ) );
 			add_action( 'login_head', array( $this, 'login_head_css' ) );
@@ -244,7 +244,7 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			</head>
 			<body class="login">
 				<div id="login">
-					<h1><a href="<?php echo esc_url( apply_filters( 'login_headerurl', home_url( '/' ) ) ); ?>" title="<?php echo esc_attr( apply_filters( 'login_headertitle', get_bloginfo( 'name' ) ) ); ?>"><?php bloginfo( 'name' ); ?></a></h1>
+					<h1><a href="<?php echo esc_url( apply_filters( 'login_headerurl', home_url( '/' ) ) ); ?>"><?php echo esc_html( apply_filters( 'login_headertext', get_bloginfo( 'name' ) ) ); ?></a></h1>
 					
 					<?php
 					if ( ! empty( $error ) ) {
@@ -312,7 +312,7 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			return home_url( '/' );
 		}
 
-		public function login_headertitle( $title ) {
+		public function login_headertext( $title ) {
 			$options = get_option( 'cope_login_options', array() );
 			if ( ! empty( $options['logo_hover_text'] ) ) {
 				return $options['logo_hover_text'];
@@ -337,13 +337,11 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 
 		public function login_head_css() {
 			$options = get_option( 'cope_login_options', array() );
-			if ( empty( $options ) ) {
-				return;
-			}
 
 			// Default values.
 			$defaults = array(
 				'logo_url'           => '',
+				'logo_id'            => 0,
 				'logo_width'         => 80,
 				'logo_height'        => 80,
 				'logo_center'        => true,
@@ -359,16 +357,16 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 				'btn_text_color'     => '#ffffff',
 				'btn_hover_bg_color' => '#135e96',
 				'btn_text'           => __( 'Log In', 'cope-login' ),
-				'btn_font_size'      => 14,
-				'btn_padding_v'      => 12,
-				'btn_padding_h'      => 24,
-				'btn_border_radius'  => 4,
+				'btn_font_size'      => 13,
+				'btn_padding_v'      => 0,
+				'btn_padding_h'      => 12,
+				'btn_border_radius'  => 3,
 				'btn_full_width'     => false,
 				'form_width'         => 320,
 				'form_opacity'       => 100,
 				'form_blur'          => 0,
 				'font_family'        => 'system',
-				'input_border_radius'=> 4,
+				'input_border_radius' => 4,
 				'shadow_depth'       => 'medium',
 				'enable_animation'   => false,
 			);
@@ -423,6 +421,9 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			}
 			echo ' }';
 
+			echo '.login form p { margin-bottom: 16px !important; }';
+			echo '.login form p.submit, .login form p.forgetmenot { margin-bottom: 0 !important; }';
+
 			echo '#login { width: ' . absint( $options['form_width'] ) . 'px !important; padding: 40px 0 !important; z-index: 10; position: relative; ';
 			if ( $options['enable_animation'] ) {
 				echo 'animation: copeLoginFadeUp 0.6s ease-out forwards !important; ';
@@ -438,12 +439,13 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			echo '.login input[type="text"]:focus, .login input[type="password"]:focus { border-color: ' . esc_attr( $options['btn_bg_color'] ) . ' !important; box-shadow: 0 0 0 2px ' . esc_attr( $options['btn_bg_color'] ) . '33 !important; outline: none !important; }';
 
 			// Button
-			echo '.login .button-primary { background: ' . esc_attr( $options['btn_bg_color'] ) . ' !important; border-color: ' . esc_attr( $options['btn_bg_color'] ) . ' !important; color: ' . esc_attr( $options['btn_text_color'] ) . ' !important; border-radius: ' . absint( $options['btn_border_radius'] ) . 'px !important; height: auto !important; padding: ' . absint( $options['btn_padding_v'] ) . 'px ' . absint( $options['btn_padding_h'] ) . 'px !important; font-size: ' . absint( $options['btn_font_size'] ) . 'px !important; font-weight: 600 !important; text-transform: none !important; transition: all 0.3s ease !important; box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important; text-shadow: none !important; cursor: pointer !important; ';
+			echo '.login .button-primary { background: ' . esc_attr( $options['btn_bg_color'] ) . ' !important; border-color: ' . esc_attr( $options['btn_bg_color'] ) . ' !important; color: ' . esc_attr( $options['btn_text_color'] ) . ' !important; border-radius: ' . absint( $options['btn_border_radius'] ) . 'px !important; height: auto !important; min-height: 32px !important; padding: ' . absint( $options['btn_padding_v'] ) . 'px ' . absint( $options['btn_padding_h'] ) . 'px !important; font-size: ' . absint( $options['btn_font_size'] ) . 'px !important; font-weight: 400 !important; text-transform: none !important; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important; box-shadow: 0 1px 0 ' . esc_attr( $options['btn_hover_bg_color'] ) . ' !important; text-shadow: none !important; cursor: pointer !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; line-height: 30px !important; ';
 			if ( $options['btn_full_width'] ) {
 				echo 'width: 100% !important; float: none !important; margin-top: 15px !important; ';
 			}
 			echo ' }';
-			echo '.login .button-primary:hover, .login .button-primary:focus { background: ' . esc_attr( $options['btn_hover_bg_color'] ) . ' !important; border-color: ' . esc_attr( $options['btn_hover_bg_color'] ) . ' !important; transform: translateY(-1px) !important; box-shadow: 0 4px 8px rgba(0,0,0,0.15) !important; }';
+			echo '.login .button-primary:hover, .login .button-primary:focus { background: ' . esc_attr( $options['btn_hover_bg_color'] ) . ' !important; border-color: ' . esc_attr( $options['btn_hover_bg_color'] ) . ' !important; transform: translateY(-0.5px) !important; box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important; }';
+			echo '.login .button-primary:active { transform: translateY(0) !important; }';
 
 			// Links
 			echo '.login #nav a, .login #backtoblog a { color: ' . esc_attr( $options['form_text_color'] ) . ' !important; opacity: 0.8; transition: opacity 0.2s; }';

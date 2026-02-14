@@ -3,8 +3,8 @@ Contributors: copewp
 Tags: login, admin, custom login, wp-login, wp-admin
 Requires at least: 5.0
 Requires PHP: 7.2
-Stable tag: 1.1.0
-Tested up to: 6.9
+Stable tag: 1.1.1
+Tested up to: 6.9.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -75,6 +75,14 @@ No. Cope Login works independently of WordPress Permalinks.
 Cope Login is lightweight and compatible with most plugins. Avoid using it with other plugins that also modify the login URL.
 
 == Changelog ==
+
+= 1.1.1 =
+* **Fix**: Resolved "Undefined array key" PHP warnings by ensuring all default settings are properly initialized.
+* **Fix**: Corrected logic to ensure default styling (fonts, colors, shadows) is applied even when no custom settings are saved.
+* **Enhancement**: Refined login button styling to match standard WordPress dimensions (34px height) while maintaining a modern, professional look.
+* **Enhancement**: Improved layout spacing by adding a 16px vertical gap between the password field and the "Remember Me" section.
+* **Enhancement**: Added micro-animations (smooth transition, subtle lift on hover) to the login button for a better user experience.
+* **Tweak**: Updated default button border-radius to 3px and font size to 13px for consistency with WordPress core.
 
 = 1.1.0 =
 * Added core login page customization:
