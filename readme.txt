@@ -3,7 +3,7 @@ Contributors: copewp
 Tags: login, admin, custom login, wp-login, wp-admin
 Requires at least: 5.0
 Requires PHP: 7.2
-Stable tag: 1.1.1
+Stable tag: 1.2.0
 Tested up to: 6.9.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -76,6 +76,14 @@ Cope Login is lightweight and compatible with most plugins. Avoid using it with 
 
 == Changelog ==
 
+= 1.2.0 =
+* **Premium UI Overhaul**: Complete redesign of the admin settings with a modern, card-based interface.
+* **AJAX Saving**: Settings now save instantly without page reloads for a smoother workflow.
+* **Redesigned Status Badge**: New technical view for the Active Login URL with one-click copy feedback.
+* **Improved Scoping**: Optimized asset loading to ensure plugin files only load on the settings page.
+* **Bug Fix**: Resolved an issue where redirect slugs would occasionally save as "1".
+* **Better UX**: Switched to a more readable vertical-form layout for all configuration options.
+
 = 1.1.1 =
 * **Fix**: Resolved "Undefined array key" PHP warnings by ensuring all default settings are properly initialized.
 * **Fix**: Corrected logic to ensure default styling (fonts, colors, shadows) is applied even when no custom settings are saved.
@@ -98,6 +106,9 @@ Cope Login is lightweight and compatible with most plugins. Avoid using it with 
 * Initial release
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Major UI overhaul! Enjoy a faster, more modern settings experience with AJAX saves and a premium new look.
 
 = 1.1.0 =
 Added core login page customization options for logo, background, form styles, and custom text. Update to personalize your login page easily.

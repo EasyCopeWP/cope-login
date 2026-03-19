@@ -3,7 +3,7 @@ class CopeLoginSlugHandler {
 		this.slugInput = document.getElementById('copewp_page_slug');
 		this.preview = document.getElementById('copewp-login-url-preview');
 		this.error = document.getElementById('copewp-slug-error');
-		this.saveBtn = document.querySelector('#copewp-login-settings-wrap .copewp-fields form input[type="submit"]');
+		this.saveBtn = document.querySelector('#copewp-login-settings-wrap form.copewp-settings-form input[type="submit"]');
 		this.home = this.preview?.getAttribute('data-home') || '';
 
 		this.init();
@@ -88,7 +88,90 @@ class CopeLoginSlugHandler {
 	setButtonDisabled(disabled) {
 		if (this.saveBtn) {
 			this.saveBtn.disabled = disabled;
+			this.saveBtn.style.opacity = disabled ? '0.5' : '1';
+			this.saveBtn.style.cursor = disabled ? 'not-allowed' : 'pointer';
 		}
+	}
+}
+
+/**
+ * Handles AJAX saving of the entire settings form.
+ */
+class CopeLoginSaveHandler {
+	constructor() {
+		this.form = document.querySelector('#copewp-login-settings-wrap form.copewp-settings-form');
+		this.saveBtn = document.getElementById('submit');
+		this.init();
+	}
+
+	init() {
+		if (!this.form) return;
+		this.form.addEventListener('submit', (e) => this.handleSave(e));
+	}
+
+	handleSave(e) {
+		e.preventDefault();
+
+		const originalBtnText = this.saveBtn.value;
+		this.saveBtn.value = 'Saving...';
+		this.saveBtn.disabled = true;
+
+		const formData = new FormData(this.form);
+		formData.append('action', 'copewp_save_settings');
+		formData.append('_wpnonce', copewp_vars.save_nonce);
+
+		fetch(ajaxurl, {
+			method: 'POST',
+			body: formData
+		})
+		.then(response => response.json())
+		.then(data => {
+			if (data.success) {
+				this.showToast(data.data.message || 'Settings saved!', 'success');
+				
+				// Update Login URL Status box if it exists
+				const activeUrlCode = document.querySelector('.mk-sec-url-box__text code');
+				if (activeUrlCode && data.data.login_url) {
+					activeUrlCode.textContent = data.data.login_url;
+					const copyBtn = document.getElementById('mk-copy-login-url');
+					if (copyBtn) copyBtn.setAttribute('data-url', data.data.login_url);
+				}
+			} else {
+				this.showToast(data.data.message || 'Error saving settings.', 'error');
+			}
+		})
+		.catch(error => {
+			console.error('Save error:', error);
+			this.showToast('Server error occurred.', 'error');
+		})
+		.finally(() => {
+			this.saveBtn.value = originalBtnText;
+			this.saveBtn.disabled = false;
+		});
+	}
+
+	showToast(message, type) {
+		// Remove existing toast if any
+		const existing = document.querySelector('.copewp-toast');
+		if (existing) existing.remove();
+
+		const toast = document.createElement('div');
+		toast.className = `copewp-toast copewp-toast-${type}`;
+		toast.innerHTML = `
+			<span class="dashicons dashicons-${type === 'success' ? 'yes' : 'warning'}"></span>
+			<span>${message}</span>
+		`;
+
+		document.body.appendChild(toast);
+
+		// Animate in
+		setTimeout(() => toast.classList.add('active'), 10);
+
+		// Remove after 3 seconds
+		setTimeout(() => {
+			toast.classList.remove('active');
+			setTimeout(() => toast.remove(), 300);
+		}, 3000);
 	}
 }
 
@@ -137,6 +220,24 @@ document.addEventListener('DOMContentLoaded', () => {
 	// Color picker initialization
 	if (jQuery && jQuery.fn.wpColorPicker) {
 		jQuery('.copewp-color-picker').wpColorPicker();
+	}
+
+	// Copy URL functionality
+	const copyBtn = document.getElementById('mk-copy-login-url');
+	if (copyBtn) {
+		copyBtn.addEventListener('click', function () {
+			const url = this.getAttribute('data-url');
+			const originalHtml = this.innerHTML;
+			
+			navigator.clipboard.writeText(url).then(() => {
+				this.innerHTML = '<span class="dashicons dashicons-yes"></span> Copied!';
+				this.classList.add('copied');
+				setTimeout(() => {
+					this.innerHTML = originalHtml;
+					this.classList.remove('copied');
+				}, 2000);
+			});
+		});
 	}
 
 	// Media uploader logic
@@ -190,10 +291,15 @@ document.addEventListener('DOMContentLoaded', () => {
 	// Gradient field toggling
 	const useGradient = document.querySelector('input[name="cope_login_options[bg_use_gradient]"]');
 	if (useGradient) {
-		useGradient.addEventListener('change', function () {
+		const toggleGrad = () => {
 			document.querySelectorAll('.copewp-gradient-field').forEach(el => {
-				el.style.display = this.checked ? 'table-row' : 'none';
+				el.style.display = useGradient.checked ? 'block' : 'none';
 			});
-		});
+		};
+		useGradient.addEventListener('change', toggleGrad);
+		toggleGrad();
 	}
+
+	// Initialize Save Handler
+	new CopeLoginSaveHandler();
 });

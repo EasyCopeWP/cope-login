@@ -52,6 +52,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 			);
 			add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 			add_action( 'wp_ajax_copewp_check_slug', array( $this, 'copewp_check_slug' ) );
+			add_action( 'wp_ajax_copewp_save_settings', array( $this, 'copewp_save_settings' ) );
 		}
 
 		/**
@@ -105,11 +106,14 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 			wp_enqueue_media();
 			wp_enqueue_style( 'wp-color-picker' );
 
+			// Enqueue Google Fonts for modern typography
+			wp_enqueue_style( 'copewp-google-fonts', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap', array(), null );
+
 			wp_enqueue_style(
 				'copewp-admin-css',
 				plugin_dir_url( __DIR__ ) . 'admin/css/copewp-admin.css',
-				array( 'wp-color-picker' ),
-				'1.0'
+				array( 'wp-color-picker', 'copewp-google-fonts' ),
+				'1.1'
 			);
 			wp_enqueue_script(
 				'copewp-admin-js',
@@ -124,6 +128,8 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 				'copewp_vars',
 				array(
 					'ajax_nonce' => wp_create_nonce( 'copewp_check_slug' ),
+					'save_nonce' => wp_create_nonce( 'copewp_save_settings' ),
+					'ajax_url'   => admin_url( 'admin-ajax.php' ),
 				)
 			);
 		}
@@ -233,6 +239,11 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 			$login_url     = $this->get_login_url();
 			$login_slug    = get_option( $this->slug_option, 'login' );
 			$redirect_slug = get_option( $this->redirect_option, '' );
+			
+			// Fix for potential boolean/truthy values being saved as "1"
+			if ( '1' === (string) $redirect_slug ) {
+				$redirect_slug = '';
+			}
 			$options       = get_option( 'cope_login_options', array() );
 			$home_url      = trailingslashit( home_url() );
 
@@ -293,32 +304,64 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 					<a href="?page=<?php echo esc_attr( $this->settings_page ); ?>&tab=customization" class="nav-tab <?php echo 'customization' === $active_tab ? 'nav-tab-active' : ''; ?>">
 						<?php esc_html_e( 'Login Page Customization', 'cope-login' ); ?>
 					</a>
+					<a href="?page=<?php echo esc_attr( $this->settings_page ); ?>&tab=whatsnew" class="nav-tab <?php echo 'whatsnew' === $active_tab ? 'nav-tab-active' : ''; ?>">
+						<?php esc_html_e( 'What\'s New', 'cope-login' ); ?>
+					</a>
 				</nav>
 
-				<form method="post" action="options.php?tab=<?php echo esc_attr( $active_tab ); ?>" autocomplete="off">
+				<form method="post" action="options.php?tab=<?php echo esc_attr( $active_tab ); ?>" autocomplete="off" class="copewp-settings-form">
 					<?php settings_fields( 'copewp_page_settings_group' ); ?>
 					<input type="hidden" name="active_tab" id="copewp_active_tab" value="<?php echo esc_attr( $active_tab ); ?>">
 
 					<div class="copewp-tab-content <?php echo 'general' === $active_tab ? 'active' : ''; ?>" id="tab-general">
-						<div class="notice-warning" style="margin-top: 20px;">
-							<strong><?php esc_html_e( 'Important:', 'cope-login' ); ?></strong>
-							<?php esc_html_e( 'Changing your login URL helps protect your site from brute-force attacks. Be sure to bookmark your new login page after saving!', 'cope-login' ); ?>
-						</div>
-						<?php if ( $settings_updated && 'general' === $active_tab ) : ?>
-							<div class="copewp-login-url-box">
-								<?php
-								printf(
-									// phpcs:disable WordPress.WP.I18n.MissingTranslatorsComment
-									esc_html__( 'Login URL updated! Your new login page is: %s', 'cope-login' ),
-									'<strong><a href="' . esc_url( $login_url ) . '">' . esc_html( $login_url ) . '</a></strong>'
-								);
-								?>
-								<br />
-								<span class="copewp-warning">
-									<?php esc_html_e( 'Make sure to bookmark this page. If you lose this URL, you may not be able to log in!', 'cope-login' ); ?>
-								</span>
+						<div class="copewp-card copewp-status-card">
+							<div class="copewp-card-header">
+								<span class="dashicons dashicons-visibility"></span>
+								<h3><?php esc_html_e( 'Current Status', 'cope-login' ); ?></h3>
 							</div>
-						<?php endif; ?>
+							<div class="copewp-card-body">
+								<div class="mk-sec-url-box">
+									<div class="mk-sec-url-badge-label"><?php esc_html_e( 'Active Login URL', 'cope-login' ); ?></div>
+									<div class="mk-sec-url-badge-value">
+										<code id="mk-current-login-url-text"><?php echo esc_html( $login_url ); ?></code>
+										<button type="button" id="mk-copy-login-url" class="mk-sec-url-copy-btn" data-url="<?php echo esc_url( $login_url ); ?>" title="<?php esc_attr_e( 'Copy URL', 'cope-login' ); ?>">
+											<span class="dashicons dashicons-admin-page"></span>
+										</button>
+									</div>
+								</div>
+								<div class="copewp-alert notice-warning">
+									<div class="copewp-alert-icon"><span class="dashicons dashicons-warning"></span></div>
+									<div class="copewp-alert-content">
+										<strong><?php esc_html_e( 'Security Recommendation:', 'cope-login' ); ?></strong>
+										<?php esc_html_e( 'Changing your login URL helps protect your site from brute-force attacks. Be sure to bookmark your new login page after saving!', 'cope-login' ); ?>
+									</div>
+								</div>
+								<?php if ( $settings_updated && 'general' === $active_tab ) : ?>
+									<div class="copewp-alert notice-success">
+										<div class="copewp-alert-icon"><span class="dashicons dashicons-yes-alt"></span></div>
+										<div class="copewp-alert-content">
+											<strong><?php esc_html_e( 'Settings Saved!', 'cope-login' ); ?></strong>
+											<?php
+											printf(
+												esc_html__( 'Your new login page is: %s', 'cope-login' ),
+												'<code>' . esc_html( $login_url ) . '</code>'
+											);
+											?>
+											<p class="copewp-warning-text">
+												<?php esc_html_e( 'Bookmark this page! If you lose this URL, you may be locked out.', 'cope-login' ); ?>
+											</p>
+										</div>
+									</div>
+								<?php endif; ?>
+							</div>
+						</div>
+
+						<div class="copewp-card">
+							<div class="copewp-card-header">
+								<span class="dashicons dashicons-admin-links"></span>
+								<h3><?php esc_html_e( 'URL Configuration', 'cope-login' ); ?></h3>
+							</div>
+							<div class="copewp-card-body">
 
 						<table class="form-table">
 							<tr>
@@ -328,8 +371,8 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 									</label>
 								</th>
 								<td>
-									<div class="copewp-url-row">
-										<code><?php echo esc_html( $home_url ); ?></code>
+									<div class="mk-sec-input-group">
+										<span class="mk-sec-input-group__prefix"><?php echo esc_html( $home_url ); ?></span>
 										<input
 											type="text"
 											id="<?php echo esc_attr( $this->slug_option ); ?>"
@@ -340,7 +383,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 											placeholder="<?php esc_attr_e( 'your-login', 'cope-login' ); ?>"
 											autocomplete="off"
 										/>
-										<code>/</code>
+										<span class="mk-sec-input-group__suffix">/</span>
 									</div>
 									<p class="description" id="copewp-login-url-preview" data-home="<?php echo esc_attr( $home_url ); ?>">
 										<?php echo esc_html( $home_url . $login_slug . '/' ); ?>
@@ -355,8 +398,8 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 									</label>
 								</th>
 								<td>
-									<div class="copewp-url-row">
-										<code><?php echo esc_html( $home_url ); ?></code>
+									<div class="mk-sec-input-group">
+										<span class="mk-sec-input-group__prefix"><?php echo esc_html( $home_url ); ?></span>
 										<input
 											type="text"
 											id="<?php echo esc_attr( $this->redirect_option ); ?>"
@@ -367,7 +410,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 											placeholder="<?php esc_attr_e( 'redirect-url', 'cope-login' ); ?>"
 											autocomplete="off"
 										/>
-										<code>/</code>
+										<span class="mk-sec-input-group__suffix">/</span>
 									</div>
 									<p class="description">
 										<?php esc_html_e( 'If someone visits wp-login.php, they will be redirected here. Leave empty to redirect to the homepage.', 'cope-login' ); ?>
@@ -375,7 +418,9 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 								</td>
 							</tr>
 						</table>
-					</div>
+							</div>
+						</div>
+					</div><!-- #tab-general -->
 
 					<div class="copewp-tab-content <?php echo 'customization' === $active_tab ? 'active' : ''; ?>" id="tab-customization">
 						<?php if ( $settings_updated && 'customization' === $active_tab ) : ?>
@@ -385,290 +430,419 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 						<?php endif; ?>
 
 						<!-- Logo Section -->
-						<h2 class="title"><?php esc_html_e( 'Logo Customization', 'cope-login' ); ?></h2>
-						<table class="form-table">
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Custom Logo', 'cope-login' ); ?></th>
-								<td>
-									<div class="copewp-media-upload">
-										<input type="hidden" name="cope_login_options[logo_id]" id="cope_logo_id" value="<?php echo esc_attr( $options['logo_id'] ); ?>">
-										<input type="hidden" name="cope_login_options[logo_url]" id="cope_logo_url" value="<?php echo esc_url( $options['logo_url'] ); ?>">
-										<div id="cope_logo_preview" class="copewp-preview-box">
-											<?php if ( $options['logo_url'] ) : ?>
-												<img src="<?php echo esc_url( $options['logo_url'] ); ?>" style="max-width: 200px; display: block; margin-bottom: 10px;">
-											<?php endif; ?>
+						<div class="copewp-card">
+							<div class="copewp-card-header">
+								<span class="dashicons dashicons-format-image"></span>
+								<h3><?php esc_html_e( 'Logo Customization', 'cope-login' ); ?></h3>
+							</div>
+							<div class="copewp-card-body">
+								<div class="copewp-customizer-section">
+									<div class="copewp-field-row">
+										<div class="copewp-field-label">
+											<label><?php esc_html_e( 'Custom Logo', 'cope-login' ); ?></label>
+											<p class="description"><?php esc_html_e( 'Upload your brand logo (PNG, JPG, SVG).', 'cope-login' ); ?></p>
 										</div>
-										<button type="button" class="button copewp-browse-media" data-target="cope_logo" data-title="<?php esc_attr_e( 'Select Logo', 'cope-login' ); ?>" data-button="<?php esc_attr_e( 'Use Logo', 'cope-login' ); ?>">
-											<?php $options['logo_url'] ? esc_html_e( 'Change Logo', 'cope-login' ) : esc_html_e( 'Upload Logo', 'cope-login' ); ?>
-										</button>
-										<button type="button" class="button copewp-remove-media <?php echo ! $options['logo_url'] ? 'hidden' : ''; ?>" data-target="cope_logo">
-											<?php esc_html_e( 'Remove', 'cope-login' ); ?>
-										</button>
+										<div class="copewp-field-control">
+											<div class="copewp-media-upload">
+												<input type="hidden" name="cope_login_options[logo_id]" id="cope_logo_id" value="<?php echo esc_attr( $options['logo_id'] ); ?>">
+												<input type="hidden" name="cope_login_options[logo_url]" id="cope_logo_url" value="<?php echo esc_url( $options['logo_url'] ); ?>">
+												<div id="cope_logo_preview" class="copewp-preview-box-modern">
+													<?php if ( $options['logo_url'] ) : ?>
+														<img src="<?php echo esc_url( $options['logo_url'] ); ?>">
+													<?php else : ?>
+														<div class="copewp-preview-placeholder">
+															<span class="dashicons dashicons-format-image"></span>
+														</div>
+													<?php endif; ?>
+												</div>
+												<div class="copewp-media-actions">
+													<button type="button" class="button button-secondary copewp-browse-media" data-target="cope_logo" data-title="<?php esc_attr_e( 'Select Logo', 'cope-login' ); ?>" data-button="<?php esc_attr_e( 'Use Logo', 'cope-login' ); ?>">
+														<?php $options['logo_url'] ? esc_html_e( 'Change', 'cope-login' ) : esc_html_e( 'Upload Logo', 'cope-login' ); ?>
+													</button>
+													<button type="button" class="button button-link-delete copewp-remove-media <?php echo ! $options['logo_url'] ? 'hidden' : ''; ?>" data-target="cope_logo">
+														<?php esc_html_e( 'Remove', 'cope-login' ); ?>
+													</button>
+												</div>
+											</div>
+										</div>
 									</div>
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Logo Width', 'cope-login' ); ?></th>
-								<td>
-									<input type="number" name="cope_login_options[logo_width]" value="<?php echo esc_attr( $options['logo_width'] ); ?>" class="small-text"> px
-									<p class="description"><?php esc_html_e( 'Set the width of your logo.', 'cope-login' ); ?></p>
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Logo Height', 'cope-login' ); ?></th>
-								<td>
-									<input type="number" name="cope_login_options[logo_height]" value="<?php echo esc_attr( $options['logo_height'] ); ?>" class="small-text"> px
-									<p class="description"><?php esc_html_e( 'Set the height of your logo (default is 80px).', 'cope-login' ); ?></p>
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Logo Hover Text', 'cope-login' ); ?></th>
-								<td>
-									<input type="text" name="cope_login_options[logo_hover_text]" value="<?php echo esc_attr( $options['logo_hover_text'] ); ?>" class="regular-text" placeholder="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
-									<p class="description"><?php esc_html_e( 'Text displayed when hovering over the logo.', 'cope-login' ); ?></p>
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Center Logo', 'cope-login' ); ?></th>
-								<td>
-									<input type="checkbox" name="cope_login_options[logo_center]" value="1" <?php checked( $options['logo_center'], true ); ?>>
-									<?php esc_html_e( 'Center the logo horizontally.', 'cope-login' ); ?>
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Logo Link URL', 'cope-login' ); ?></th>
-								<td>
-									<input type="url" name="cope_login_options[logo_link_url]" value="<?php echo esc_url( $options['logo_link_url'] ); ?>" class="regular-text" placeholder="https://example.com">
-									<p class="description"><?php esc_html_e( 'Leave empty to link to your homepage.', 'cope-login' ); ?></p>
-								</td>
-							</tr>
-						</table>
 
-						<hr>
+									<div class="copewp-field-row-grid">
+										<div class="copewp-field-group">
+											<label for="logo_width"><?php esc_html_e( 'Width', 'cope-login' ); ?></label>
+											<div class="mk-sec-input-group-compact">
+												<input type="number" id="logo_width" name="cope_login_options[logo_width]" value="<?php echo esc_attr( $options['logo_width'] ); ?>">
+												<span class="mk-sec-input-group__suffix">px</span>
+											</div>
+										</div>
+										<div class="copewp-field-group">
+											<label for="logo_height"><?php esc_html_e( 'Height', 'cope-login' ); ?></label>
+											<div class="mk-sec-input-group-compact">
+												<input type="number" id="logo_height" name="cope_login_options[logo_height]" value="<?php echo esc_attr( $options['logo_height'] ); ?>">
+												<span class="mk-sec-input-group__suffix">px</span>
+											</div>
+										</div>
+										<div class="copewp-field-group">
+											<label><?php esc_html_e( 'Alignment', 'cope-login' ); ?></label>
+											<div class="copewp-switch-field">
+												<input type="checkbox" id="logo_center" name="cope_login_options[logo_center]" value="1" <?php checked( $options['logo_center'], true ); ?>>
+												<label for="logo_center"><?php esc_html_e( 'Center Logo', 'cope-login' ); ?></label>
+											</div>
+										</div>
+									</div>
+
+									<div class="copewp-field-row">
+										<div class="copewp-field-label">
+											<label for="logo_hover_text"><?php esc_html_e( 'Logo Hover Text', 'cope-login' ); ?></label>
+											<p class="description"><?php esc_html_e( 'Text displayed when hovering over the logo.', 'cope-login' ); ?></p>
+										</div>
+										<div class="copewp-field-control">
+											<input type="text" id="logo_hover_text" name="cope_login_options[logo_hover_text]" value="<?php echo esc_attr( $options['logo_hover_text'] ); ?>" class="regular-text" placeholder="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
+										</div>
+									</div>
+
+									<div class="copewp-field-row">
+										<div class="copewp-field-label">
+											<label for="logo_link_url"><?php esc_html_e( 'Logo Link URL', 'cope-login' ); ?></label>
+											<p class="description"><?php esc_html_e( 'Leave empty to link to your homepage.', 'cope-login' ); ?></p>
+										</div>
+										<div class="copewp-field-control">
+											<input type="url" id="logo_link_url" name="cope_login_options[logo_link_url]" value="<?php echo esc_url( $options['logo_link_url'] ); ?>" class="regular-text" placeholder="https://example.com">
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
 
 						<!-- Background Section -->
-						<h2 class="title"><?php esc_html_e( 'Background Settings', 'cope-login' ); ?></h2>
-						<table class="form-table">
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Background Color', 'cope-login' ); ?></th>
-								<td>
-									<input type="text" name="cope_login_options[bg_color]" value="<?php echo esc_attr( $options['bg_color'] ); ?>" class="copewp-color-picker">
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Use Gradient', 'cope-login' ); ?></th>
-								<td>
-									<input type="checkbox" name="cope_login_options[bg_use_gradient]" value="1" <?php checked( $options['bg_use_gradient'], true ); ?>>
-									<?php esc_html_e( 'Enable background gradient.', 'cope-login' ); ?>
-								</td>
-							</tr>
-							<tr class="copewp-gradient-field" <?php echo ! $options['bg_use_gradient'] ? 'style="display:none;"' : ''; ?>>
-								<th scope="row"><?php esc_html_e( 'Gradient Color 2', 'cope-login' ); ?></th>
-								<td>
-									<input type="text" name="cope_login_options[bg_color_2]" value="<?php echo esc_attr( $options['bg_color_2'] ); ?>" class="copewp-color-picker">
-								</td>
-							</tr>
-							<tr class="copewp-gradient-field" <?php echo ! $options['bg_use_gradient'] ? 'style="display:none;"' : ''; ?>>
-								<th scope="row"><?php esc_html_e( 'Gradient Direction', 'cope-login' ); ?></th>
-								<td>
-									<select name="cope_login_options[bg_gradient_dir]">
-										<option value="to bottom" <?php selected( $options['bg_gradient_dir'], 'to bottom' ); ?>><?php esc_html_e( 'To Bottom', 'cope-login' ); ?></option>
-										<option value="to top" <?php selected( $options['bg_gradient_dir'], 'to top' ); ?>><?php esc_html_e( 'To Top', 'cope-login' ); ?></option>
-										<option value="to right" <?php selected( $options['bg_gradient_dir'], 'to right' ); ?>><?php esc_html_e( 'To Right', 'cope-login' ); ?></option>
-										<option value="to bottom right" <?php selected( $options['bg_gradient_dir'], 'to bottom right' ); ?>><?php esc_html_e( 'To Bottom Right', 'cope-login' ); ?></option>
-										<option value="45deg" <?php selected( $options['bg_gradient_dir'], '45deg' ); ?>><?php esc_html_e( '45 Degrees', 'cope-login' ); ?></option>
-									</select>
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Background Image', 'cope-login' ); ?></th>
-								<td>
-									<div class="copewp-media-upload">
-										<input type="hidden" name="cope_login_options[bg_image_id]" id="cope_bg_image_id" value="<?php echo esc_attr( $options['bg_image_id'] ); ?>">
-										<input type="hidden" name="cope_login_options[bg_image_url]" id="cope_bg_image_url" value="<?php echo esc_url( $options['bg_image_url'] ); ?>">
-										<div id="cope_bg_image_preview" class="copewp-preview-box">
-											<?php if ( $options['bg_image_url'] ) : ?>
-												<img src="<?php echo esc_url( $options['bg_image_url'] ); ?>" style="max-width: 200px; display: block; margin-bottom: 10px;">
-											<?php endif; ?>
+						<div class="copewp-card">
+							<div class="copewp-card-header">
+								<span class="dashicons dashicons-art"></span>
+								<h3><?php esc_html_e( 'Background Settings', 'cope-login' ); ?></h3>
+							</div>
+							<div class="copewp-card-body">
+								<div class="copewp-customizer-section">
+									<div class="copewp-field-row-grid">
+										<div class="copewp-field-group">
+											<label><?php esc_html_e( 'Background Color', 'cope-login' ); ?></label>
+											<input type="text" name="cope_login_options[bg_color]" value="<?php echo esc_attr( $options['bg_color'] ); ?>" class="copewp-color-picker">
 										</div>
-										<button type="button" class="button copewp-browse-media" data-target="cope_bg_image" data-title="<?php esc_attr_e( 'Select Background Image', 'cope-login' ); ?>" data-button="<?php esc_attr_e( 'Use Image', 'cope-login' ); ?>">
-											<?php $options['bg_image_url'] ? esc_html_e( 'Change Image', 'cope-login' ) : esc_html_e( 'Upload Image', 'cope-login' ); ?>
-										</button>
-										<button type="button" class="button copewp-remove-media <?php echo ! $options['bg_image_url'] ? 'hidden' : ''; ?>" data-target="cope_bg_image">
-											<?php esc_html_e( 'Remove', 'cope-login' ); ?>
-										</button>
+										<div class="copewp-field-group">
+											<label><?php esc_html_e( 'Use Gradient', 'cope-login' ); ?></label>
+											<div class="copewp-switch-field">
+												<input type="checkbox" id="bg_use_gradient" name="cope_login_options[bg_use_gradient]" value="1" <?php checked( $options['bg_use_gradient'], true ); ?>>
+												<label for="bg_use_gradient"><?php esc_html_e( 'Enable Gradient', 'cope-login' ); ?></label>
+											</div>
+										</div>
 									</div>
-								</td>
-							</tr>
-						</table>
 
-						<hr>
+									<div class="copewp-field-row-grid copewp-gradient-field" <?php echo ! $options['bg_use_gradient'] ? 'style="display:none;"' : ''; ?>>
+										<div class="copewp-field-group">
+											<label><?php esc_html_e( 'Gradient Color 2', 'cope-login' ); ?></label>
+											<input type="text" name="cope_login_options[bg_color_2]" value="<?php echo esc_attr( $options['bg_color_2'] ); ?>" class="copewp-color-picker">
+										</div>
+										<div class="copewp-field-group">
+											<label><?php esc_html_e( 'Gradient Direction', 'cope-login' ); ?></label>
+											<select name="cope_login_options[bg_gradient_dir]">
+												<option value="to bottom" <?php selected( $options['bg_gradient_dir'], 'to bottom' ); ?>><?php esc_html_e( 'To Bottom', 'cope-login' ); ?></option>
+												<option value="to top" <?php selected( $options['bg_gradient_dir'], 'to top' ); ?>><?php esc_html_e( 'To Top', 'cope-login' ); ?></option>
+												<option value="to right" <?php selected( $options['bg_gradient_dir'], 'to right' ); ?>><?php esc_html_e( 'To Right', 'cope-login' ); ?></option>
+												<option value="to bottom right" <?php selected( $options['bg_gradient_dir'], 'to bottom right' ); ?>><?php esc_html_e( 'To Bottom Right', 'cope-login' ); ?></option>
+												<option value="45deg" <?php selected( $options['bg_gradient_dir'], '45deg' ); ?>><?php esc_html_e( '45 Degrees', 'cope-login' ); ?></option>
+											</select>
+										</div>
+									</div>
+
+									<div class="copewp-field-row">
+										<div class="copewp-field-label">
+											<label><?php esc_html_e( 'Background Image', 'cope-login' ); ?></label>
+											<p class="description"><?php esc_html_e( 'Set a full-screen background image.', 'cope-login' ); ?></p>
+										</div>
+										<div class="copewp-field-control">
+											<div class="copewp-media-upload">
+												<input type="hidden" name="cope_login_options[bg_image_id]" id="cope_bg_image_id" value="<?php echo esc_attr( $options['bg_image_id'] ); ?>">
+												<input type="hidden" name="cope_login_options[bg_image_url]" id="cope_bg_image_url" value="<?php echo esc_url( $options['bg_image_url'] ); ?>">
+												<div id="cope_bg_image_preview" class="copewp-preview-box-modern">
+													<?php if ( $options['bg_image_url'] ) : ?>
+														<img src="<?php echo esc_url( $options['bg_image_url'] ); ?>">
+													<?php else : ?>
+														<div class="copewp-preview-placeholder">
+															<span class="dashicons dashicons-format-image"></span>
+														</div>
+													<?php endif; ?>
+												</div>
+												<div class="copewp-media-actions">
+													<button type="button" class="button button-secondary copewp-browse-media" data-target="cope_bg_image" data-title="<?php esc_attr_e( 'Select Background', 'cope-login' ); ?>" data-button="<?php esc_attr_e( 'Use Image', 'cope-login' ); ?>">
+														<?php $options['bg_image_url'] ? esc_html_e( 'Change', 'cope-login' ) : esc_html_e( 'Upload Image', 'cope-login' ); ?>
+													</button>
+													<button type="button" class="button button-link-delete copewp-remove-media <?php echo ! $options['bg_image_url'] ? 'hidden' : ''; ?>" data-target="cope_bg_image">
+														<?php esc_html_e( 'Remove', 'cope-login' ); ?>
+													</button>
+												</div>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
 
 						<!-- Login Page Improvement Section -->
-						<h2 class="title"><?php esc_html_e( 'Login Page Improvement', 'cope-login' ); ?></h2>
-						<table class="form-table">
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Form Background Color', 'cope-login' ); ?></th>
-								<td>
-									<input type="text" name="cope_login_options[form_bg_color]" value="<?php echo esc_attr( $options['form_bg_color'] ); ?>" class="copewp-color-picker">
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Form Opacity', 'cope-login' ); ?></th>
-								<td>
-									<input type="range" name="cope_login_options[form_opacity]" min="0" max="100" value="<?php echo esc_attr( $options['form_opacity'] ); ?>" oninput="this.nextElementSibling.value = this.value + '%'">
-									<output><?php echo esc_attr( $options['form_opacity'] ); ?>%</output>
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Glassmorphism Blur', 'cope-login' ); ?></th>
-								<td>
-									<input type="range" name="cope_login_options[form_blur]" min="0" max="20" value="<?php echo esc_attr( $options['form_blur'] ); ?>" oninput="this.nextElementSibling.value = this.value + 'px'">
-									<output><?php echo esc_attr( $options['form_blur'] ); ?>px</output>
-									<p class="description"><?php esc_html_e( 'Adds a "frosted glass" effect (backdrop-blur).', 'cope-login' ); ?></p>
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Form Border Color', 'cope-login' ); ?></th>
-								<td>
-									<input type="text" name="cope_login_options[form_border_color]" value="<?php echo esc_attr( $options['form_border_color'] ); ?>" class="copewp-color-picker">
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Form Text Color', 'cope-login' ); ?></th>
-								<td>
-									<input type="text" name="cope_login_options[form_text_color]" value="<?php echo esc_attr( $options['form_text_color'] ); ?>" class="copewp-color-picker">
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Form Width', 'cope-login' ); ?></th>
-								<td>
-									<input type="range" name="cope_login_options[form_width]" min="250" max="600" step="10" value="<?php echo esc_attr( $options['form_width'] ); ?>" oninput="this.nextElementSibling.value = this.value">
-									<output><?php echo esc_attr( $options['form_width'] ); ?></output> px
-								</td>
-							</tr>
-						</table>
+						<div class="copewp-card">
+							<div class="copewp-card-header">
+								<span class="dashicons dashicons-admin-appearance"></span>
+								<h3><?php esc_html_e( 'Login Page Improvement', 'cope-login' ); ?></h3>
+							</div>
+							<div class="copewp-card-body">
+								<div class="copewp-customizer-section">
+									<div class="copewp-field-row-grid">
+										<div class="copewp-field-group">
+											<label><?php esc_html_e( 'Form Background', 'cope-login' ); ?></label>
+											<input type="text" name="cope_login_options[form_bg_color]" value="<?php echo esc_attr( $options['form_bg_color'] ); ?>" class="copewp-color-picker">
+										</div>
+										<div class="copewp-field-group">
+											<label><?php esc_html_e( 'Border Color', 'cope-login' ); ?></label>
+											<input type="text" name="cope_login_options[form_border_color]" value="<?php echo esc_attr( $options['form_border_color'] ); ?>" class="copewp-color-picker">
+										</div>
+										<div class="copewp-field-group">
+											<label><?php esc_html_e( 'Text Color', 'cope-login' ); ?></label>
+											<input type="text" name="cope_login_options[form_text_color]" value="<?php echo esc_attr( $options['form_text_color'] ); ?>" class="copewp-color-picker">
+										</div>
+									</div>
 
-						<hr>
+									<div class="copewp-field-row-grid">
+										<div class="copewp-field-group">
+											<label><?php esc_html_e( 'Form Opacity', 'cope-login' ); ?></label>
+											<div class="copewp-range-group">
+												<input type="range" name="cope_login_options[form_opacity]" min="0" max="100" value="<?php echo esc_attr( $options['form_opacity'] ); ?>" oninput="this.nextElementSibling.value = this.value + '%'">
+												<output><?php echo esc_attr( $options['form_opacity'] ); ?>%</output>
+											</div>
+										</div>
+										<div class="copewp-field-group">
+											<label><?php esc_html_e( 'Glass Blur', 'cope-login' ); ?></label>
+											<div class="copewp-range-group">
+												<input type="range" name="cope_login_options[form_blur]" min="0" max="20" value="<?php echo esc_attr( $options['form_blur'] ); ?>" oninput="this.nextElementSibling.value = this.value + 'px'">
+												<output><?php echo esc_attr( $options['form_blur'] ); ?>px</output>
+											</div>
+										</div>
+										<div class="copewp-field-group">
+											<label><?php esc_html_e( 'Form Width', 'cope-login' ); ?></label>
+											<div class="copewp-range-group">
+												<input type="range" name="cope_login_options[form_width]" min="250" max="600" step="10" value="<?php echo esc_attr( $options['form_width'] ); ?>" oninput="this.nextElementSibling.value = this.value + 'px'">
+												<output><?php echo esc_attr( $options['form_width'] ); ?>px</output>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
 
 						<!-- Login Button Section -->
-						<h2 class="title"><?php esc_html_e( 'Login Button', 'cope-login' ); ?></h2>
-						<table class="form-table">
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Button Text', 'cope-login' ); ?></th>
-								<td>
-									<input type="text" name="cope_login_options[btn_text]" value="<?php echo esc_attr( $options['btn_text'] ); ?>" class="regular-text">
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Button Background Color', 'cope-login' ); ?></th>
-								<td>
-									<input type="text" name="cope_login_options[btn_bg_color]" value="<?php echo esc_attr( $options['btn_bg_color'] ); ?>" class="copewp-color-picker">
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Button Hover Background Color', 'cope-login' ); ?></th>
-								<td>
-									<input type="text" name="cope_login_options[btn_hover_bg_color]" value="<?php echo esc_attr( $options['btn_hover_bg_color'] ); ?>" class="copewp-color-picker">
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Button Text Color', 'cope-login' ); ?></th>
-								<td>
-									<input type="text" name="cope_login_options[btn_text_color]" value="<?php echo esc_attr( $options['btn_text_color'] ); ?>" class="copewp-color-picker">
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Button Font Size', 'cope-login' ); ?></th>
-								<td>
-									<input type="number" name="cope_login_options[btn_font_size]" value="<?php echo esc_attr( $options['btn_font_size'] ); ?>" class="small-text"> px
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Button Padding', 'cope-login' ); ?></th>
-								<td>
-									<input type="number" name="cope_login_options[btn_padding_v]" value="<?php echo esc_attr( $options['btn_padding_v'] ); ?>" class="small-text" title="Vertical Padding"> x
-									<input type="number" name="cope_login_options[btn_padding_h]" value="<?php echo esc_attr( $options['btn_padding_h'] ); ?>" class="small-text" title="Horizontal Padding"> px
-									<p class="description"><?php esc_html_e( 'Vertical x Horizontal padding.', 'cope-login' ); ?></p>
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Button Border Radius', 'cope-login' ); ?></th>
-								<td>
-									<input type="number" name="cope_login_options[btn_border_radius]" value="<?php echo esc_attr( $options['btn_border_radius'] ); ?>" class="small-text"> px
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Full Width Button', 'cope-login' ); ?></th>
-								<td>
-									<input type="checkbox" name="cope_login_options[btn_full_width]" value="1" <?php checked( $options['btn_full_width'], true ); ?>>
-									<?php esc_html_e( 'Make the login button full width.', 'cope-login' ); ?>
-								</td>
-							</tr>
-						</table>
-						<hr>
+						<div class="copewp-card">
+							<div class="copewp-card-header">
+								<span class="dashicons dashicons-button"></span>
+								<h3><?php esc_html_e( 'Login Button', 'cope-login' ); ?></h3>
+							</div>
+							<div class="copewp-card-body">
+								<div class="copewp-customizer-section">
+									<div class="copewp-field-row">
+										<div class="copewp-field-label">
+											<label for="btn_text"><?php esc_html_e( 'Button Text', 'cope-login' ); ?></label>
+										</div>
+										<div class="copewp-field-control">
+											<input type="text" id="btn_text" name="cope_login_options[btn_text]" value="<?php echo esc_attr( $options['btn_text'] ); ?>" class="regular-text">
+										</div>
+									</div>
+
+									<div class="copewp-field-row-grid">
+										<div class="copewp-field-group">
+											<label><?php esc_html_e( 'Normal Bg', 'cope-login' ); ?></label>
+											<input type="text" name="cope_login_options[btn_bg_color]" value="<?php echo esc_attr( $options['btn_bg_color'] ); ?>" class="copewp-color-picker">
+										</div>
+										<div class="copewp-field-group">
+											<label><?php esc_html_e( 'Hover Bg', 'cope-login' ); ?></label>
+											<input type="text" name="cope_login_options[btn_hover_bg_color]" value="<?php echo esc_attr( $options['btn_hover_bg_color'] ); ?>" class="copewp-color-picker">
+										</div>
+										<div class="copewp-field-group">
+											<label><?php esc_html_e( 'Text Color', 'cope-login' ); ?></label>
+											<input type="text" name="cope_login_options[btn_text_color]" value="<?php echo esc_attr( $options['btn_text_color'] ); ?>" class="copewp-color-picker">
+										</div>
+									</div>
+
+									<div class="copewp-field-row-grid">
+										<div class="copewp-field-group">
+											<label><?php esc_html_e( 'Font Size', 'cope-login' ); ?></label>
+											<div class="mk-sec-input-group-compact">
+												<input type="number" name="cope_login_options[btn_font_size]" value="<?php echo esc_attr( $options['btn_font_size'] ); ?>">
+												<span class="mk-sec-input-group__suffix">px</span>
+											</div>
+										</div>
+										<div class="copewp-field-group">
+											<label><?php esc_html_e( 'Border Radius', 'cope-login' ); ?></label>
+											<div class="mk-sec-input-group-compact">
+												<input type="number" name="cope_login_options[btn_border_radius]" value="<?php echo esc_attr( $options['btn_border_radius'] ); ?>">
+												<span class="mk-sec-input-group__suffix">px</span>
+											</div>
+										</div>
+										<div class="copewp-field-group">
+											<label><?php esc_html_e( 'Layout', 'cope-login' ); ?></label>
+											<div class="copewp-switch-field">
+												<input type="checkbox" id="btn_full_width" name="cope_login_options[btn_full_width]" value="1" <?php checked( $options['btn_full_width'], true ); ?>>
+												<label for="btn_full_width"><?php esc_html_e( 'Full Width', 'cope-login' ); ?></label>
+											</div>
+										</div>
+									</div>
+
+									<div class="copewp-field-row">
+										<div class="copewp-field-label">
+											<label><?php esc_html_e( 'Button Padding', 'cope-login' ); ?></label>
+											<p class="description"><?php esc_html_e( 'Vertical x Horizontal padding.', 'cope-login' ); ?></p>
+										</div>
+										<div class="copewp-field-control">
+											<div class="mk-sec-input-row">
+												<div class="mk-sec-input-group-compact">
+													<input type="number" name="cope_login_options[btn_padding_v]" value="<?php echo esc_attr( $options['btn_padding_v'] ); ?>">
+													<span class="mk-sec-input-group__suffix">V px</span>
+												</div>
+												<div class="mk-sec-input-group-compact">
+													<input type="number" name="cope_login_options[btn_padding_h]" value="<?php echo esc_attr( $options['btn_padding_h'] ); ?>">
+													<span class="mk-sec-input-group__suffix">H px</span>
+												</div>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
 
 						<!-- Typography & Inputs Section -->
-						<h2 class="title"><?php esc_html_e( 'Typography & Inputs', 'cope-login' ); ?></h2>
-						<table class="form-table">
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Font Family', 'cope-login' ); ?></th>
-								<td>
-									<select name="cope_login_options[font_family]">
-										<option value="system" <?php selected( $options['font_family'], 'system' ); ?>><?php esc_html_e( 'System Default', 'cope-login' ); ?></option>
-										<option value="Inter" <?php selected( $options['font_family'], 'Inter' ); ?>>Inter</option>
-										<option value="Outfit" <?php selected( $options['font_family'], 'Outfit' ); ?>>Outfit</option>
-										<option value="Roboto" <?php selected( $options['font_family'], 'Roboto' ); ?>>Roboto</option>
-									</select>
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Input Border Radius', 'cope-login' ); ?></th>
-								<td>
-									<input type="number" name="cope_login_options[input_border_radius]" value="<?php echo esc_attr( $options['input_border_radius'] ); ?>" class="small-text"> px
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Login Form Shadow', 'cope-login' ); ?></th>
-								<td>
-									<select name="cope_login_options[shadow_depth]">
-										<option value="none" <?php selected( $options['shadow_depth'], 'none' ); ?>><?php esc_html_e( 'None', 'cope-login' ); ?></option>
-										<option value="soft" <?php selected( $options['shadow_depth'], 'soft' ); ?>><?php esc_html_e( 'Soft (Subtle)', 'cope-login' ); ?></option>
-										<option value="medium" <?php selected( $options['shadow_depth'], 'medium' ); ?>><?php esc_html_e( 'Medium', 'cope-login' ); ?></option>
-										<option value="deep" <?php selected( $options['shadow_depth'], 'deep' ); ?>><?php esc_html_e( 'Deep (Premium)', 'cope-login' ); ?></option>
-									</select>
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Entrance Animation', 'cope-login' ); ?></th>
-								<td>
-									<input type="checkbox" name="cope_login_options[enable_animation]" value="1" <?php checked( $options['enable_animation'], true ); ?>>
-									<?php esc_html_e( 'Enable subtle slide-up animation.', 'cope-login' ); ?>
-								</td>
-							</tr>
-						</table>
+						<div class="copewp-card">
+							<div class="copewp-card-header">
+								<span class="dashicons dashicons-editor-spellcheck"></span>
+								<h3><?php esc_html_e( 'Typography & Inputs', 'cope-login' ); ?></h3>
+							</div>
+							<div class="copewp-card-body">
+								<div class="copewp-customizer-section">
+									<div class="copewp-field-row-grid">
+										<div class="copewp-field-group">
+											<label for="font_family"><?php esc_html_e( 'Font Family', 'cope-login' ); ?></label>
+											<select id="font_family" name="cope_login_options[font_family]">
+												<option value="system" <?php selected( $options['font_family'], 'system' ); ?>><?php esc_html_e( 'System Default', 'cope-login' ); ?></option>
+												<option value="Inter" <?php selected( $options['font_family'], 'Inter' ); ?>>Inter</option>
+												<option value="Outfit" <?php selected( $options['font_family'], 'Outfit' ); ?>>Outfit</option>
+												<option value="Roboto" <?php selected( $options['font_family'], 'Roboto' ); ?>>Roboto</option>
+											</select>
+										</div>
+										<div class="copewp-field-group">
+											<label for="input_border_radius"><?php esc_html_e( 'Input Radius', 'cope-login' ); ?></label>
+											<div class="mk-sec-input-group-compact">
+												<input type="number" id="input_border_radius" name="cope_login_options[input_border_radius]" value="<?php echo esc_attr( $options['input_border_radius'] ); ?>">
+												<span class="mk-sec-input-group__suffix">px</span>
+											</div>
+										</div>
+										<div class="copewp-field-group">
+											<label for="shadow_depth"><?php esc_html_e( 'Shadows', 'cope-login' ); ?></label>
+											<select id="shadow_depth" name="cope_login_options[shadow_depth]">
+												<option value="none" <?php selected( $options['shadow_depth'], 'none' ); ?>><?php esc_html_e( 'None', 'cope-login' ); ?></option>
+												<option value="soft" <?php selected( $options['shadow_depth'], 'soft' ); ?>><?php esc_html_e( 'Soft', 'cope-login' ); ?></option>
+												<option value="medium" <?php selected( $options['shadow_depth'], 'medium' ); ?>><?php esc_html_e( 'Medium', 'cope-login' ); ?></option>
+												<option value="deep" <?php selected( $options['shadow_depth'], 'deep' ); ?>><?php esc_html_e( 'Deep', 'cope-login' ); ?></option>
+											</select>
+										</div>
+									</div>
 
-						<hr>
+									<div class="copewp-field-row">
+										<div class="copewp-field-label">
+											<label><?php esc_html_e( 'Effects', 'cope-login' ); ?></label>
+										</div>
+										<div class="copewp-field-control">
+											<div class="copewp-switch-field">
+												<input type="checkbox" id="enable_animation" name="cope_login_options[enable_animation]" value="1" <?php checked( $options['enable_animation'], true ); ?>>
+												<label for="enable_animation"><?php esc_html_e( 'Enable Entrance Animation', 'cope-login' ); ?></label>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
 
 						<!-- Custom Text Section -->
-						<h2 class="title"><?php esc_html_e( 'Custom Text', 'cope-login' ); ?></h2>
-						<table class="form-table">
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Tagline / Welcome Message', 'cope-login' ); ?></th>
-								<td>
-									<textarea name="cope_login_options[tagline]" rows="3" class="large-text"><?php echo esc_textarea( $options['tagline'] ); ?></textarea>
-									<p class="description"><?php esc_html_e( 'Displayed above the login form.', 'cope-login' ); ?></p>
-								</td>
-							</tr>
-							<tr>
-								<th scope="row"><?php esc_html_e( 'Footer Text', 'cope-login' ); ?></th>
-								<td>
-									<textarea name="cope_login_options[footer_text]" rows="3" class="large-text"><?php echo esc_textarea( $options['footer_text'] ); ?></textarea>
-									<p class="description"><?php esc_html_e( 'Displayed at the bottom of the page.', 'cope-login' ); ?></p>
-								</td>
-							</tr>
-						</table>
-					</div>
+						<div class="copewp-card">
+							<div class="copewp-card-header">
+								<span class="dashicons dashicons-editor-quote"></span>
+								<h3><?php esc_html_e( 'Custom Text', 'cope-login' ); ?></h3>
+							</div>
+							<div class="copewp-card-body">
+								<div class="copewp-customizer-section">
+									<div class="copewp-field-row">
+										<div class="copewp-field-label">
+											<label for="tagline"><?php esc_html_e( 'Tagline Text', 'cope-login' ); ?></label>
+											<p class="description"><?php esc_html_e( 'Displayed above the login form.', 'cope-login' ); ?></p>
+										</div>
+										<div class="copewp-field-control">
+											<textarea id="tagline" name="cope_login_options[tagline]" rows="3" class="large-text"><?php echo esc_textarea( $options['tagline'] ); ?></textarea>
+										</div>
+									</div>
+									<div class="copewp-field-row">
+										<div class="copewp-field-label">
+											<label for="footer_text"><?php esc_html_e( 'Footer Text', 'cope-login' ); ?></label>
+											<p class="description"><?php esc_html_e( 'Displayed at the very bottom of the page.', 'cope-login' ); ?></p>
+										</div>
+										<div class="copewp-field-control">
+											<textarea id="footer_text" name="cope_login_options[footer_text]" rows="3" class="large-text"><?php echo esc_textarea( $options['footer_text'] ); ?></textarea>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div> <!-- #tab-customization -->
+
+					<div class="copewp-tab-content <?php echo 'whatsnew' === $active_tab ? 'active' : ''; ?>" id="tab-whatsnew">
+						<div class="copewp-card copewp-card-features">
+							<div class="copewp-card-header">
+								<span class="dashicons dashicons-star-filled"></span>
+								<h3><?php esc_html_e( 'What\'s New in v1.2.0', 'cope-login' ); ?></h3>
+							</div>
+							<div class="copewp-card-body">
+								<p><?php esc_html_e( 'We have completely overhauled the Cope Login experience to provide a professional and premium feel for your WordPress site.', 'cope-login' ); ?></p>
+								
+								<ul class="copewp-features-list">
+									<li>
+										<span class="dashicons dashicons-admin-appearance"></span>
+										<strong><?php esc_html_e( 'Premium UI Overhaul:', 'cope-login' ); ?></strong>
+										<?php esc_html_e( 'A complete redesign with a modern, card-based interface, consistent typography (Inter), and improved visual hierarchy.', 'cope-login' ); ?>
+									</li>
+									<li>
+										<span class="dashicons dashicons-update-alt"></span>
+										<strong><?php esc_html_e( 'Fast AJAX Saving:', 'cope-login' ); ?></strong>
+										<?php esc_html_e( 'Settings now save instantly using AJAX technology. No more page reloads, providing a smooth and uninterrupted workflow.', 'cope-login' ); ?>
+									</li>
+									<li>
+										<span class="dashicons dashicons-admin-links"></span>
+										<strong><?php esc_html_e( 'New Tech Badge & URL Validation:', 'cope-login' ); ?></strong>
+										<?php esc_html_e( 'A stylish status badge for your active login URL, featuring one-click copy and real-time slug verification.', 'cope-login' ); ?>
+									</li>
+									<li>
+										<span class="dashicons dashicons-art"></span>
+										<strong><?php esc_html_e( 'Advanced Customization:', 'cope-login' ); ?></strong>
+										<?php esc_html_e( 'Refined controls for background images, gradients, login form opacity, glassmorphism, and button styling.', 'cope-login' ); ?>
+									</li>
+									<li>
+										<span class="dashicons dashicons-shield"></span>
+										<strong><?php esc_html_e( 'Optimized Performance:', 'cope-login' ); ?></strong>
+										<?php esc_html_e( 'Plugin assets are now strictly scoped to the settings page, ensuring zero impact on the rest of your site performance.', 'cope-login' ); ?>
+									</li>
+								</ul>
+								
+								<div class="copewp-alert notice-info" style="margin-top: 24px;">
+									<div class="copewp-alert-icon"><span class="dashicons dashicons-info"></span></div>
+									<div class="copewp-alert-content">
+										<strong><?php esc_html_e( 'Pro Tip:', 'cope-login' ); ?></strong>
+										<?php esc_html_e( 'Check the Customization tab to try out the new Glassmorphism blur effects on your login form.', 'cope-login' ); ?>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div> <!-- #tab-whatsnew -->
 
 					<?php submit_button( __( 'Save Changes', 'cope-login' ), 'primary', 'submit', true, array( 'style' => 'margin-top: 24px;' ) ); ?>
 				</form>
@@ -789,28 +963,63 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 			$sanitized['form_bg_color']     = isset( $options['form_bg_color'] ) ? sanitize_hex_color( $options['form_bg_color'] ) : '';
 			$sanitized['form_border_color'] = isset( $options['form_border_color'] ) ? sanitize_hex_color( $options['form_border_color'] ) : '';
 			$sanitized['form_text_color']   = isset( $options['form_text_color'] ) ? sanitize_hex_color( $options['form_text_color'] ) : '';
-			$sanitized['btn_bg_color']       = isset( $options['btn_bg_color'] ) ? sanitize_hex_color( $options['btn_bg_color'] ) : '';
-			$sanitized['btn_text_color']     = isset( $options['btn_text_color'] ) ? sanitize_hex_color( $options['btn_text_color'] ) : '';
+			
+			// Form Advanced
+			$sanitized['form_opacity']      = isset( $options['form_opacity'] ) ? absint( $options['form_opacity'] ) : 100;
+			$sanitized['form_blur']         = isset( $options['form_blur'] ) ? absint( $options['form_blur'] ) : 0;
+			$sanitized['form_width']        = isset( $options['form_width'] ) ? absint( $options['form_width'] ) : 320;
+			
+			// Buttons
+			$sanitized['btn_text']          = isset( $options['btn_text'] ) ? sanitize_text_field( $options['btn_text'] ) : '';
+			$sanitized['btn_bg_color']      = isset( $options['btn_bg_color'] ) ? sanitize_hex_color( $options['btn_bg_color'] ) : '';
 			$sanitized['btn_hover_bg_color'] = isset( $options['btn_hover_bg_color'] ) ? sanitize_hex_color( $options['btn_hover_bg_color'] ) : '';
-			$sanitized['btn_text']           = isset( $options['btn_text'] ) ? sanitize_text_field( $options['btn_text'] ) : '';
-			$sanitized['btn_font_size']      = isset( $options['btn_font_size'] ) ? absint( $options['btn_font_size'] ) : 14;
-			$sanitized['btn_padding_v']      = isset( $options['btn_padding_v'] ) ? absint( $options['btn_padding_v'] ) : 12;
-			$sanitized['btn_padding_h']      = isset( $options['btn_padding_h'] ) ? absint( $options['btn_padding_h'] ) : 24;
-			$sanitized['btn_border_radius']  = isset( $options['btn_border_radius'] ) ? absint( $options['btn_border_radius'] ) : 4;
-			$sanitized['btn_full_width']     = isset( $options['btn_full_width'] ) ? (bool) $options['btn_full_width'] : false;
-			$sanitized['form_width']         = isset( $options['form_width'] ) ? absint( $options['form_width'] ) : 320;
-			$sanitized['form_opacity']       = isset( $options['form_opacity'] ) ? absint( $options['form_opacity'] ) : 100;
-			$sanitized['form_blur']          = isset( $options['form_blur'] ) ? absint( $options['form_blur'] ) : 0;
-			$sanitized['font_family']        = isset( $options['font_family'] ) ? sanitize_text_field( $options['font_family'] ) : 'system';
-			$sanitized['input_border_radius']= isset( $options['input_border_radius'] ) ? absint( $options['input_border_radius'] ) : 4;
-			$sanitized['shadow_depth']       = isset( $options['shadow_depth'] ) ? sanitize_text_field( $options['shadow_depth'] ) : 'medium';
-			$sanitized['enable_animation']   = isset( $options['enable_animation'] ) ? (bool) $options['enable_animation'] : false;
-
-			// Custom Text
-			$sanitized['tagline']     = isset( $options['tagline'] ) ? sanitize_textarea_field( $options['tagline'] ) : '';
-			$sanitized['footer_text'] = isset( $options['footer_text'] ) ? sanitize_textarea_field( $options['footer_text'] ) : '';
+			$sanitized['btn_text_color']    = isset( $options['btn_text_color'] ) ? sanitize_hex_color( $options['btn_text_color'] ) : '';
+			$sanitized['btn_font_size']     = isset( $options['btn_font_size'] ) ? absint( $options['btn_font_size'] ) : 13;
+			$sanitized['btn_padding_v']     = isset( $options['btn_padding_v'] ) ? absint( $options['btn_padding_v'] ) : 0;
+			$sanitized['btn_padding_h']     = isset( $options['btn_padding_h'] ) ? absint( $options['btn_padding_h'] ) : 12;
+			$sanitized['btn_border_radius'] = isset( $options['btn_border_radius'] ) ? absint( $options['btn_border_radius'] ) : 3;
+			$sanitized['btn_full_width']    = isset( $options['btn_full_width'] ) ? (bool) $options['btn_full_width'] : false;
+			
+			// Typography & Extra
+			$sanitized['font_family']       = isset( $options['font_family'] ) ? sanitize_text_field( $options['font_family'] ) : 'system';
+			$sanitized['input_border_radius'] = isset( $options['input_border_radius'] ) ? absint( $options['input_border_radius'] ) : 4;
+			$sanitized['shadow_depth']      = isset( $options['shadow_depth'] ) ? sanitize_text_field( $options['shadow_depth'] ) : 'medium';
+			$sanitized['enable_animation']  = isset( $options['enable_animation'] ) ? (bool) $options['enable_animation'] : false;
+			$sanitized['tagline']           = isset( $options['tagline'] ) ? sanitize_textarea_field( $options['tagline'] ) : '';
+			$sanitized['footer_text']       = isset( $options['footer_text'] ) ? sanitize_textarea_field( $options['footer_text'] ) : '';
 
 			return $sanitized;
+		}
+
+		/**
+		 * AJAX handler to save plugin settings.
+		 *
+		 * @return void
+		 */
+		public function copewp_save_settings() {
+			if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'copewp_save_settings' ) ) {
+				wp_send_json_error( array( 'message' => 'Invalid nonce' ), 403 );
+			}
+
+			if (
+				( is_multisite() && ! is_super_admin() ) ||
+				( ! is_multisite() && ! current_user_can( 'manage_options' ) )
+			) {
+				wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
+			}
+
+			$slug     = isset( $_POST[ $this->slug_option ] ) ? $this->sanitize_slug( wp_unslash( $_POST[ $this->slug_option ] ) ) : 'login';
+			$redirect = isset( $_POST[ $this->redirect_option ] ) ? $this->sanitize_redirect( wp_unslash( $_POST[ $this->redirect_option ] ) ) : '';
+			$opts     = isset( $_POST['cope_login_options'] ) ? $this->sanitize_customization_options( wp_unslash( $_POST['cope_login_options'] ) ) : array();
+
+			update_option( $this->slug_option, $slug );
+			update_option( $this->redirect_option, $redirect );
+			update_option( 'cope_login_options', $opts );
+
+			wp_send_json_success( array( 
+				'message'   => __( 'Settings saved successfully!', 'cope-login' ),
+				'login_url' => $this->get_login_url()
+			) );
 		}
 
 		/**
