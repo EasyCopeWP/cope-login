@@ -3,7 +3,7 @@ Contributors: copewp
 Tags: hide login, custom login, login customizer, wp-login, security
 Requires at least: 5.2
 Requires PHP: 7.2
-Stable tag: 1.2.1
+Stable tag: 1.3.0
 Tested up to: 7.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -30,7 +30,9 @@ Stop automated bots, credential stuffing, and brute-force login scanners from ha
 * **Background Color, Gradients & Images:** Choose a solid color, a two-color directional CSS gradient, or a full-screen background image.
 * **Glassmorphism & Form Styling:** Adjust form width, background/border/text colors, background opacity, and backdrop blur (`backdrop-filter`) plus box shadow depth and entrance animations.
 * **Custom Login Button:** Customize button label text (e.g., *Sign In* or *Access Portal*), normal/hover/text colors, font size, border radius, padding, and full-width layout.
-* **Typography & Custom Messaging:** Pick Google Fonts (`Inter`, `Outfit`, `Roboto`) or System Default, customize input corner radius, and add a custom tagline above the form or footer text below.
+* **Zero-Bloat System Typography & Live Preview:** Choose crisp native system font stacks (no third-party font CDNs), preview changes live side-by-side, apply 1-click starter presets, and export/import settings JSON.
+* **Brute-Force Rate Limiting & Hardening:** Throttle failed login attempts with configurable IP lockouts, allowlists, anti-enumeration (`?author=N`, REST `/wp/v2/users`, generic login errors), XML-RPC auth blocking, Cloudflare Turnstile, and hidden honeypot defense.
+* **Activity Log, Sessions & Role Redirects:** Audit recent logins and blocked probes, terminate active sessions site-wide, map per-role login/logout redirects, and recover slugs via `wp cope-login` WP-CLI commands.
 
 ### Built for Performance, Security & Multisite
 
@@ -91,6 +93,14 @@ Yes. On Multisite networks, only network super admins can modify the login URL s
 
 == Changelog ==
 
+= 1.3.0 =
+* **Brute-Force Rate Limiting & IP Lockouts**: Configurable failed-attempt thresholds, tracking window, lockout duration, CIDR IP allowlists, admin email alerts, and one-click admin/WP-CLI unlocking.
+* **Anti-Enumeration & Endpoint Hardening**: Optional generic login errors, `?author=N` scan blocking, unauthenticated REST `/wp/v2/users` restriction, XML-RPC authentication blocking, and Application Passwords disable toggle.
+* **Bot Protection**: Cloudflare Turnstile (`siteverify`) integration and zero-config hidden honeypot field across Login, Lost Password, and Registration forms.
+* **Activity Log & Session Control**: Bounded login/security audit log with event filtering and one-click termination of all other active user sessions.
+* **Role-Based Redirects & Smart Bookmark Cookie**: Route users by role on login/logout and optionally let previously authenticated browsers reach the login URL from `/wp-admin/`.
+* **Live Preview, Presets, JSON Backup & WP-CLI**: Real-time customizer preview, 1-click presets, JSON import/export, `wp cope-login` CLI recovery commands, zero third-party fonts, and Enterprise Command Center UI polish.
+
 = 1.2.1 =
 * **Full Core Login Delegation**: Custom login URLs now delegate to WordPress core `wp-login.php`, restoring native support for Lost Password, Registration, Password Reset, Logout, password visibility toggle, and 2FA/security plugin hooks.
 * **WordPress 7.2 & PHP 8.5 Compatibility**: Tested on WordPress 7.2 and PHP 7.2–8.5, updated `Requires at least` to 5.2, and improved WPCS compliance (proper style/font enqueuing, translators comments, sanitization, and clean uninstall).
@@ -128,6 +138,9 @@ Yes. On Multisite networks, only network super admins can modify the login URL s
 
 == Upgrade Notice ==
 
+= 1.3.0 =
+Major security & UX update: adds brute-force rate limiting, anti-enumeration, XML-RPC guard, Cloudflare Turnstile, audit logging, role redirects, live customizer preview, JSON backup, and WP-CLI recovery—with zero third-party fonts.
+
 = 1.2.1 =
 Adds full WordPress 7.2 compatibility, native core login flow support (Lost Password, Register, 2FA hooks), UI uniformity improvements, and bug fixes for AJAX saving and media uploaders.
 
@@ -139,6 +152,14 @@ Added core login page customization options for logo, background, form styles, a
 
 = 1.0.0 =
 Initial release — customize your login URL and protect your login page.
+
+== External Services ==
+
+This plugin optionally connects to **Cloudflare Turnstile** solely when an administrator explicitly enables Cloudflare Turnstile protection and enters their Site Key and Secret Key under *Cope Login → Security*.
+
+* **When used:** On login, lost-password, and registration pages only while Turnstile is enabled, the plugin loads Cloudflare Turnstile's verification widget script (`https://challenges.cloudflare.com/turnstile/v0/api.js`) and verifies the challenge response server-side against Cloudflare's Siteverify API (`https://challenges.cloudflare.com/turnstile/v0/siteverify`).
+* **Data transmitted:** The Turnstile verification token, configured secret key, and visitor IP address for anti-bot challenge verification.
+* **Service policies:** Provided by Cloudflare, Inc. — [Cloudflare Terms of Use](https://www.cloudflare.com/terms/) and [Cloudflare Privacy Policy](https://www.cloudflare.com/privacypolicy/).
 
 == Credits ==
 

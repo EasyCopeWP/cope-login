@@ -1,0 +1,15 @@
+.git
+.github
+.gitignore
+.distignore
+composer.json
+composer.lock
+phpcs.xml.dist
+tests
+vendor
+node_modules
+CHANGELOG.md
+README.md
+SECURITY.md
+full.log
+.DS_Store

@@ -4,17 +4,120 @@ on:
   push:
     tags:
       - "*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.3.0). Leave empty to use Stable tag from readme.txt."
+        required: false
+        default: ""
+  schedule:
+    # 06:00 UTC = 09:00 AM East Africa Time (EAT, UTC+3) on Dec 21.
+    - cron: "0 6 21 12 *"
 
 permissions:
   contents: write
 
 jobs:
+  verify:
+    name: Pre-Deploy Gate (WPCS, PHPCompat, Unit Tests)
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version-check.outputs.tag }}
+      should_deploy: ${{ steps.version-check.outputs.should_deploy }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure manual releases run from main branch
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "Manual releases must be triggered from the main branch (got ${GITHUB_REF})."
+          exit 1
+
+      - name: Check scheduled release eligibility (2026-12-21 and tag not yet released)
+        id: schedule-guard
+        if: github.event_name == 'schedule'
+        run: |
+          CURRENT_DATE=$(date -u +%Y-%m-%d)
+          README_VER=$(grep -m1 "Stable tag:" readme.txt | sed -E 's/.*Stable tag:[[:space:]]*([^[:space:]]+).*/\1/')
+          TARGET_TAG="v${README_VER}"
+          if [ "$CURRENT_DATE" != "2026-12-21" ]; then
+            echo "Scheduled release only targets 2026-12-21 (today is ${CURRENT_DATE}). Skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/${TARGET_TAG}" >/dev/null 2>&1; then
+            echo "Release tag ${TARGET_TAG} already exists on origin. Skipping scheduled release."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Setup PHP 8.4
+        if: steps.schedule-guard.outputs.skip != 'true'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+
+      - name: Lint & Run Unit Tests
+        if: steps.schedule-guard.outputs.skip != 'true'
+        run: |
+          find . -name "*.php" -not -path "./vendor/*" -not -path "./.git/*" -print0 | xargs -0 -n1 php -l
+          php -d error_reporting=E_ALL tests/unit-test.php
+
+      - name: Run WordPress Coding Standards & PHPCompatibilityWP
+        if: steps.schedule-guard.outputs.skip != 'true'
+        run: |
+          composer install --no-interaction --prefer-dist
+          vendor/bin/phpcs
+
+      - name: Verify release tag matches plugin version and readme.txt changelog
+        id: version-check
+        run: |
+          if [ "${{ steps.schedule-guard.outputs.skip }}" = "true" ]; then
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+            echo "tag=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          PHP_VER=$(grep -m1 "Version:" cope-login.php | sed -E 's/.*Version:[[:space:]]*([^[:space:]]+).*/\1/')
+          README_VER=$(grep -m1 "Stable tag:" readme.txt | sed -E 's/.*Stable tag:[[:space:]]*([^[:space:]]+).*/\1/')
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            INPUT_TAG="${{ inputs.tag }}"
+            TARGET_TAG="${INPUT_TAG:-v${README_VER}}"
+          elif [ "${{ github.event_name }}" = "schedule" ]; then
+            TARGET_TAG="v${README_VER}"
+          else
+            TARGET_TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TARGET_TAG#v}"
+          test "$PHP_VER" = "$VERSION" || { echo "Version mismatch: cope-login.php=$PHP_VER tag=$VERSION"; exit 1; }
+          test "$README_VER" = "$VERSION" || { echo "Version mismatch: readme.txt=$README_VER tag=$VERSION"; exit 1; }
+          grep -qE "^= ${VERSION} =" readme.txt || { echo "Missing changelog section '= ${VERSION} =' in readme.txt"; exit 1; }
+          echo "tag=${TARGET_TAG}" >> "$GITHUB_OUTPUT"
+          echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+
   deploy:
     name: Deploy Plugin & Create Release
+    needs: [verify]
+    if: needs.verify.outputs.should_deploy == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create and push tag on manual or scheduled release
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        run: |
+          TARGET_TAG="${{ needs.verify.outputs.tag }}"
+          git config user.name "CopeWP"
+          git config user.email "thecopewp@gmail.com"
+          if ! git rev-parse -q --verify "refs/tags/${TARGET_TAG}" >/dev/null; then
+            git tag -a "${TARGET_TAG}" -m "Release ${TARGET_TAG}"
+            git push origin "${TARGET_TAG}"
+          fi
 
       - name: Deploy to WordPress.org
         id: deploy
@@ -27,23 +130,55 @@ jobs:
           SLUG: cope-login
           ASSETS_DIR: .wordpress-org
           EXCLUDES: |
+            CHANGELOG.md
             README.md
+            SECURITY.md
             full.log
             .DS_Store
             .git
             .github
+            .gitignore
+            .distignore
+            composer.json
+            composer.lock
+            phpcs.xml.dist
+            tests
+            vendor
+            node_modules
+
+      - name: Generate combined WordPress & GitHub Release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TARGET_TAG="${{ needs.verify.outputs.tag }}"
+          VERSION="${TARGET_TAG#v}"
+          awk -v ver="$VERSION" '
+            $0 ~ "^= " ver " =" { capture = 1; next }
+            capture && /^= / { exit }
+            capture { print }
+          ' readme.txt > "${RUNNER_TEMP}/release-notes.md"
+
+          AUTO_NOTES=$(gh api -X POST "repos/${GITHUB_REPOSITORY}/releases/generate-notes" -f tag_name="${TARGET_TAG}" --jq '.body' || true)
+          if [ -s "${RUNNER_TEMP}/release-notes.md" ] && [ -n "$AUTO_NOTES" ]; then
+            printf '## Highlights\n\n%s\n\n%s\n' "$(cat "${RUNNER_TEMP}/release-notes.md")" "$AUTO_NOTES" > "${RUNNER_TEMP}/final-notes.md"
+          elif [ -n "$AUTO_NOTES" ]; then
+            printf '%s\n' "$AUTO_NOTES" > "${RUNNER_TEMP}/final-notes.md"
+          else
+            cp "${RUNNER_TEMP}/release-notes.md" "${RUNNER_TEMP}/final-notes.md"
+          fi
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ZIP_PATH: ${{ steps.deploy.outputs.zip-path }}
         run: |
+          TARGET_TAG="${{ needs.verify.outputs.tag }}"
           if [ -n "$ZIP_PATH" ] && [ -f "$ZIP_PATH" ]; then
-            gh release create "${GITHUB_REF_NAME}" "${ZIP_PATH}#cope-login-${GITHUB_REF_NAME}.zip" \
-              --title "Cope Login ${GITHUB_REF_NAME}" \
-              --generate-notes
+            gh release create "${TARGET_TAG}" "${ZIP_PATH}#cope-login-${TARGET_TAG}.zip" \
+              --title "Cope Login ${TARGET_TAG}" \
+              --notes-file "${RUNNER_TEMP}/final-notes.md"
           else
-            gh release create "${GITHUB_REF_NAME}" \
-              --title "Cope Login ${GITHUB_REF_NAME}" \
-              --generate-notes
+            gh release create "${TARGET_TAG}" \
+              --title "Cope Login ${TARGET_TAG}" \
+              --notes-file "${RUNNER_TEMP}/final-notes.md"
           fi
