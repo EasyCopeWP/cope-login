@@ -6,7 +6,7 @@
  * Requires at least: 5.2
  * Requires PHP: 7.2
  * Author: copewp
- * Author URI: https://copewp.com/
+ * Author URI: https://github.com/copewp
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: cope-login
