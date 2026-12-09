@@ -9,8 +9,32 @@ permissions:
   contents: write
 
 jobs:
+  verify:
+    name: Pre-Deploy Gate (WPCS, PHPCompat, Unit Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+
+      - name: Lint & Run Unit Tests
+        run: |
+          find . -name "*.php" -not -path "./vendor/*" -not -path "./.git/*" -print0 | xargs -0 -n1 php -l
+          php -d error_reporting=E_ALL tests/unit-test.php
+
+      - name: Run WordPress Coding Standards & PHPCompatibilityWP
+        run: |
+          composer install --no-interaction --prefer-dist
+          vendor/bin/phpcs
+
   deploy:
     name: Deploy Plugin & Create Release
+    needs: [verify]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -32,6 +56,14 @@ jobs:
             .DS_Store
             .git
             .github
+            .gitignore
+            .distignore
+            composer.json
+            composer.lock
+            phpcs.xml.dist
+            tests
+            vendor
+            node_modules
 
       - name: Create GitHub Release
         env:
