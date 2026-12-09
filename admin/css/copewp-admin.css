@@ -274,15 +274,20 @@
     border-left: 1px solid var(--cope-border);
 }
 
-.mk-sec-input-group input {
-    flex: 1 1 auto;
-    min-width: 0;
+#copewp-login-settings-wrap .mk-sec-input-group input,
+#copewp-login-settings-wrap .mk-sec-input-group input:focus,
+#copewp-login-settings-wrap .mk-sec-input-group input:focus-visible {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
     border: none !important;
+    border-radius: 0 !important;
     background: transparent !important;
     height: 38px !important;
+    min-height: 38px !important;
     line-height: normal !important;
     padding: 0 14px !important;
-    font-family: var(--cope-font-mono);
+    font-family: var(--cope-font-mono) !important;
     font-size: 13.5px !important;
     font-weight: 500 !important;
     color: var(--cope-text-main) !important;
@@ -531,8 +536,8 @@
     margin: 2px 0 0;
 }
 
-.copewp-field-control .regular-text,
-.copewp-field-control textarea.large-text,
+.copewp-field-control > .regular-text,
+.copewp-field-control > textarea.large-text,
 .copewp-input-clean {
     width: 100% !important;
     max-width: 100% !important;
@@ -547,7 +552,7 @@
     box-sizing: border-box !important;
 }
 
-.copewp-field-control .regular-text,
+.copewp-field-control > .regular-text,
 .copewp-input-clean {
     height: 40px !important;
     min-height: 40px !important;
@@ -576,10 +581,10 @@
     font-size: 13px !important;
 }
 
-.copewp-field-control .regular-text:focus,
-.copewp-field-control .regular-text:focus-visible,
-.copewp-field-control textarea.large-text:focus,
-.copewp-field-control textarea.large-text:focus-visible,
+.copewp-field-control > .regular-text:focus,
+.copewp-field-control > .regular-text:focus-visible,
+.copewp-field-control > textarea.large-text:focus,
+.copewp-field-control > textarea.large-text:focus-visible,
 #copewp-login-settings-wrap .copewp-field-group select:focus,
 #copewp-login-settings-wrap .copewp-field-group select:focus-visible,
 .copewp-input-clean:focus,
@@ -1401,6 +1406,8 @@
         padding: 12px;
     }
     .mk-sec-input-group {
+        height: auto;
+        min-height: 40px;
         flex-wrap: wrap;
     }
 }
