@@ -11,8 +11,9 @@ on:
         required: false
         default: ""
   schedule:
-    # 06:00 UTC = 09:00 AM East Africa Time (EAT, UTC+3) on Dec 21.
+    # 06:00 UTC = 09:00 AM East Africa Time (EAT, UTC+3).
     - cron: "0 6 21 12 *"
+    - cron: "0 6 4 1 *"
 
 permissions:
   contents: write
@@ -34,18 +35,28 @@ jobs:
           echo "Manual releases must be triggered from the main branch (got ${GITHUB_REF})."
           exit 1
 
-      - name: Check scheduled release eligibility (2026-12-21 and tag not yet released)
+      - name: Check scheduled release eligibility (date, expected version, and tag not yet released)
         id: schedule-guard
         if: github.event_name == 'schedule'
         run: |
           CURRENT_DATE=$(date -u +%Y-%m-%d)
           README_VER=$(grep -m1 "Stable tag:" readme.txt | sed -E 's/.*Stable tag:[[:space:]]*([^[:space:]]+).*/\1/')
-          TARGET_TAG="v${README_VER}"
-          if [ "$CURRENT_DATE" != "2026-12-21" ]; then
-            echo "Scheduled release only targets 2026-12-21 (today is ${CURRENT_DATE}). Skipping."
+          case "$CURRENT_DATE" in
+            "2026-12-21") EXPECTED_VER="1.3.0" ;;
+            "2027-01-04") EXPECTED_VER="1.4.0" ;;
+            *) EXPECTED_VER="" ;;
+          esac
+          if [ -z "$EXPECTED_VER" ]; then
+            echo "No scheduled release configured for ${CURRENT_DATE}. Skipping."
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          if [ "$README_VER" != "$EXPECTED_VER" ]; then
+            echo "Expected Stable tag ${EXPECTED_VER} for ${CURRENT_DATE}, but found ${README_VER}. Skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          TARGET_TAG="v${README_VER}"
           if git ls-remote --exit-code --tags origin "refs/tags/${TARGET_TAG}" >/dev/null 2>&1; then
             echo "Release tag ${TARGET_TAG} already exists on origin. Skipping scheduled release."
             echo "skip=true" >> "$GITHUB_OUTPUT"
