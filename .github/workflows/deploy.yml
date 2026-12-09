@@ -27,7 +27,7 @@ jobs:
       should_deploy: ${{ steps.version-check.outputs.should_deploy }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Ensure manual releases run from main branch
         if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
@@ -115,7 +115,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
