@@ -179,14 +179,46 @@ class CopeLoginSaveHandler {
 		this.form = document.querySelector('#copewp-login-settings-wrap form.copewp-settings-form');
 		this.saveBtn = document.getElementById('submit');
 		this.dirtyBadge = document.getElementById('copewp-dirty-badge');
+		this.initialSnapshot = '';
 		this.init();
+	}
+
+	isSettingField(el) {
+		if (!el || !el.name) return false;
+		return el.name.startsWith('cope_login_') || el.name.startsWith('copewp_page_');
+	}
+
+	getSettingsSnapshot() {
+		if (!this.form) return '';
+		const parts = [];
+		this.form.querySelectorAll('input, select, textarea').forEach(el => {
+			if (!this.isSettingField(el)) return;
+			const val = el.type === 'checkbox' || el.type === 'radio' ? (el.checked ? '1' : '0') : el.value;
+			parts.push(`${el.name}=${val}`);
+		});
+		return parts.join('\n');
+	}
+
+	resetBaseline() {
+		this.initialSnapshot = this.getSettingsSnapshot();
+		this.setDirty(false);
+	}
+
+	refreshDirtyState(event) {
+		if (event && event.target && !this.isSettingField(event.target)) {
+			return;
+		}
+		this.setDirty(this.getSettingsSnapshot() !== this.initialSnapshot);
 	}
 
 	init() {
 		if (!this.form) return;
+		this.initialSnapshot = this.getSettingsSnapshot();
+		this.setDirty(false);
+
 		this.form.addEventListener('submit', (e) => this.handleSave(e));
-		this.form.addEventListener('input', () => this.setDirty(true));
-		this.form.addEventListener('change', () => this.setDirty(true));
+		this.form.addEventListener('input', (e) => this.refreshDirtyState(e));
+		this.form.addEventListener('change', (e) => this.refreshDirtyState(e));
 
 		document.addEventListener('keydown', (e) => {
 			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
@@ -223,7 +255,7 @@ class CopeLoginSaveHandler {
 		.then(response => response.json())
 		.then(data => {
 			if (data.success) {
-				this.setDirty(false);
+				this.resetBaseline();
 				CopeLoginToast.show(data.data.message || 'Settings saved!', 'success');
 				const activeUrlCode = document.getElementById('mk-current-login-url-text');
 				if (activeUrlCode && data.data.login_url) {
@@ -434,9 +466,13 @@ document.addEventListener('DOMContentLoaded', () => {
 			change: (event, ui) => {
 				event.target.value = ui.color.toString();
 				livePreview.render();
+				saveHandler.refreshDirtyState();
 			},
 			clear: () => {
-				setTimeout(() => livePreview.render(), 20);
+				setTimeout(() => {
+					livePreview.render();
+					saveHandler.refreshDirtyState();
+				}, 20);
 			}
 		});
 	}
@@ -504,6 +540,7 @@ document.addEventListener('DOMContentLoaded', () => {
 				button.text('Change');
 				jQuery('.copewp-remove-media[data-target="' + target + '"]').removeClass('hidden');
 				livePreview.render();
+				saveHandler.refreshDirtyState();
 			});
 
 			mediaUploaders[target].open();
@@ -520,6 +557,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			const browseBtn = jQuery('.copewp-browse-media[data-target="' + target + '"]');
 			browseBtn.text(target.includes('logo') ? 'Upload Logo' : 'Upload Image');
 			livePreview.render();
+			saveHandler.refreshDirtyState();
 		});
 	}
 
@@ -652,6 +690,7 @@ document.addEventListener('DOMContentLoaded', () => {
 						.then(res => {
 							if (res.success) {
 								applyPresetValues(parsed.cope_login_options);
+								saveHandler.resetBaseline();
 								CopeLoginToast.show('Settings imported and saved.', 'success');
 							} else {
 								CopeLoginToast.show((res.data && res.data.message) || 'Import failed.', 'error');
