@@ -1,6 +1,6 @@
 === Cope Login ===
 Contributors: copewp
-Tags: login, admin, custom login, wp-login, wp-admin
+Tags: hide login, custom login, login customizer, wp-login, security
 Requires at least: 5.2
 Requires PHP: 7.2
 Stable tag: 1.2.1
@@ -8,78 +8,86 @@ Tested up to: 7.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Change your WordPress login URL from `/wp-login.php` to something custom and secure. Block automated attacks by hiding the default login path.
+Hide wp-login.php, change your WordPress login URL, redirect /wp-admin, and customize your login page with custom logo, background, and glass styling.
 
 == Description ==
 
-**Cope Login** allows you to change your WordPress login URL from the default `wp-login.php` or `/wp-admin` to anything you like. This helps protect your site from brute-force attacks and automated login attempts by making your login page harder to find.
+**Cope Login** is a lightweight WordPress security and login customizer plugin that lets you **hide `wp-login.php`**, **change your WordPress login URL** (e.g. `https://yourdomain.com/my-login/`), redirect unauthorized `/wp-admin` traffic, and **design a branded WordPress login page**—with zero edits to core files or `.htaccess`.
 
-### Features
+Stop automated bots, credential stuffing, and brute-force login scanners from hammering your default `wp-login.php` and `wp-register.php` endpoints while giving your team or clients a polished, fast-loading sign-in experience.
 
-* Change your login URL to anything you want (e.g., `https://yourdomain.com/my-login`)
-* Prevent use of slugs that already exist as posts, pages, or CPTs
-* Only administrators (or super admins on multisite) can change the login URL
-* Optional redirect if someone tries to access `wp-login.php`
-* Easy-to-use settings page in the WordPress admin
-* No edits to Permalinks or WordPress core files required
-* **New in v1.1:** Customize the login page:
-  - Upload a custom logo with optional homepage link
-  - Set background color or upload a background image
-  - Customize login form fields and button styles
-  - Add a custom tagline above the form and footer text
+### Hide & Change Your WordPress Login URL
+
+* **Custom Login URL Slug:** Rename `wp-login.php` to any slug you want (e.g., `/portal/`, `/team-login/`, `/my-login/`).
+* **Smart Redirect Protection:** Redirect anyone visiting `wp-login.php`, `wp-register.php`, or logged-out `/wp-admin/` URLs to your homepage or any custom redirect page slug.
+* **Real-Time Slug Conflict Validation:** Automatically blocks reserved WordPress slugs (`wp-admin`, `admin`, `wp-login`) and checks existing posts, pages, and custom post types via AJAX so your site routes never collide.
+* **Works With Any Permalink Structure:** Supports both pretty permalinks and plain query-string permalinks without modifying `.htaccess` or rewrite rules.
+* **Full Core Login Delegation:** Lost Password, Password Reset, User Registration, Logout, password visibility toggle, and language switching all work natively at your custom login URL.
+
+### Custom Login Page Designer (No Code Required)
+
+* **Custom Login Logo:** Upload your brand logo (PNG, JPG, SVG), set custom width and height, toggle center/left alignment, and customize the logo link URL and hover text.
+* **Background Color, Gradients & Images:** Choose a solid color, a two-color directional CSS gradient, or a full-screen background image.
+* **Glassmorphism & Form Styling:** Adjust form width, background/border/text colors, background opacity, and backdrop blur (`backdrop-filter`) plus box shadow depth and entrance animations.
+* **Custom Login Button:** Customize button label text (e.g., *Sign In* or *Access Portal*), normal/hover/text colors, font size, border radius, padding, and full-width layout.
+* **Typography & Custom Messaging:** Pick Google Fonts (`Inter`, `Outfit`, `Roboto`) or System Default, customize input corner radius, and add a custom tagline above the form or footer text below.
+
+### Built for Performance, Security & Multisite
+
+* **Strict Asset Scoping:** Admin scripts and styles load only on the Cope Login settings screen—zero frontend bloat.
+* **Role-Restricted Settings:** Only site administrators (single site) or network super admins (Multisite) can change login URLs or styling.
+* **Instant AJAX Settings UI:** Modern card-based settings page with one-click login URL copy and instant saves without page reloads.
+* **Clean Uninstall:** Removes all plugin options cleanly when uninstalled.
+
+### Quick Setup & Usage
+
+1. Go to **Cope Login** in your WordPress admin sidebar.
+2. Enter your custom **Login URL** slug (for example, `my-login`).
+3. *(Optional)* Enter a **Redirect URL** slug for visitors hitting `wp-login.php` or logged-out `/wp-admin/`. Leave blank to redirect to your homepage.
+4. *(Optional)* Open the **Login Page Customization** tab to upload your logo and style your login form.
+5. Click **Save Changes** and **bookmark your new login URL** immediately.
 
 == Installation ==
 
-1. Upload the plugin files to the `/wp-content/plugins/cope-login` directory, or install via the WordPress plugins screen.
-2. Activate the plugin through the 'Plugins' screen in WordPress.
-3. Go to **Cope Login** in your admin menu.
-4. Set your desired custom login URL and (optionally) a redirect URL.
-5. (Optional) Go to the **Login Page Customization** tab to personalize your login page.
-
-== Usage ==
-
-1. Go to **Cope Login** in your admin sidebar.
-2. Enter your custom login URL slug (e.g., `my-login`).
-3. (Optional) Set a redirect slug for users who visit `wp-login.php`.
-4. Customize your login page under the **Login Page Customization** tab.
-5. Click **Save Changes**.
-6. **Important:** Bookmark your new login URL. If you lose it, you may not be able to log in.
-
-**Example:**  
-If your site is at `https://www.example.com` and you set your login URL to `my-login`, your new login page will be:  
-`https://www.example.com/my-login/`
-
-== Multisite Support ==
-
-* Only **network super admins** can change the login URL.
-* Each site in the network can have its own custom login slug if activated per-site.
-
-== Security ==
-
-* Only admins or super admins can change the login settings.
-* Slug validation prevents conflicts with existing post/page slugs.
-* Requests to `wp-login.php` can be redirected to a custom URL or homepage.
+1. Upload the `cope-login` folder to `/wp-content/plugins/cope-login/`, or install **Cope Login** directly from **Plugins → Add New** in WordPress.
+2. Activate the plugin through the **Plugins** screen.
+3. Open **Cope Login** in your WordPress admin menu.
+4. Set your custom login URL slug, optional redirect slug, and login page design, then save and bookmark your new URL.
 
 == Frequently Asked Questions ==
 
+= How do I hide wp-login.php and change my WordPress login URL? =
+
+After activating Cope Login, go to **Cope Login** in your WordPress admin sidebar, enter any unique slug (such as `my-login`), and click **Save Changes**. Your login page moves to `https://yourdomain.com/my-login/`, while `wp-login.php` and logged-out `/wp-admin/` requests redirect to your chosen destination.
+
 = What happens if I forget my custom login URL? =
 
-You won’t be able to log in! Always bookmark your new login page. If lost, you may need to disable the plugin via FTP or your hosting file manager.
+You will not be able to reach the login screen. Always bookmark your new login URL after saving. If you ever get locked out, rename or delete the `/wp-content/plugins/cope-login/` folder via FTP, SFTP, or your hosting File Manager (or deactivate it via WP-CLI: `wp plugin deactivate cope-login`).
 
-= Do I need to update my site's Permalinks? =
+= Does Cope Login work with 2FA, WooCommerce, and other security plugins? =
 
-No. Cope Login works independently of WordPress Permalinks.
+Yes. Cope Login delegates login requests through WordPress core `wp-login.php` and preserves standard login hooks (`login_form`, `login_redirect`, `login_init`, `login_errors`), so two-factor authentication (2FA), CAPTCHA/Turnstile, role-redirect, and WooCommerce plugins remain compatible. Only avoid running another plugin that also renames the login URL at the same time.
 
-= Will this plugin conflict with other security plugins? =
+= Can I customize the WordPress login logo, background, and button without CSS? =
 
-Cope Login is lightweight and compatible with most plugins. Avoid using it with other plugins that also modify the login URL.
+Yes. Open **Cope Login → Login Page Customization** to upload a custom logo, set a solid/gradient/image background, enable glassmorphism blur, style the login button, select fonts, and add custom tagline or footer text.
+
+= Do I need to update my site's Permalinks or .htaccess? =
+
+No. Cope Login handles the custom login route independently without changing WordPress Permalinks or editing `.htaccess` or core files.
+
+= Does it support WordPress Multisite? =
+
+Yes. On Multisite networks, only network super admins can modify the login URL settings, and each site can configure its own custom login slug when activated per site.
 
 == Screenshots ==
 
 1. General Settings — Active Login URL badge with one-click copy, real-time slug conflict validation, and redirect URL configuration.
-2. Login Page Customization — Logo uploader, background color/gradient/image, and glassmorphism form controls.
-3. Button, Typography & Custom Text — Customize button colors, sizing, Google Fonts, entrance animation, tagline, and footer text.
-4. Customized Login Screen — Branded WordPress login screen served from your custom login URL.
+2. Logo Customization — Upload a custom brand logo and configure width, height, alignment, hover text, and link URL.
+3. Background Settings — Set a solid background color, gradient, or full-screen background image.
+4. Login Page Improvement — Customize form colors, opacity, glassmorphism blur, and form width.
+5. Login Button Styling — Configure button text, normal/hover/text colors, font size, border radius, full-width layout, and padding.
+6. Typography, Inputs & Custom Text — Choose Google Fonts, input radius, shadows, entrance animation, tagline, and footer text.
 
 == Changelog ==
 
