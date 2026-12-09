@@ -139,3 +139,14 @@ jobs:
           slug: 'cope-login'
           wp-version: ${{ matrix.wp }}
           build-dir: 'dist/cope-login'
+
+      - name: Normalize Plugin Check PR comment (remove emojis)
+        if: always() && github.event_name == 'pull_request' && matrix.wp == 'latest'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          COMMENT_ID=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${{ github.event.pull_request.number }}/comments" --jq '[.[] | select(.body | contains("<!-- wordpress-plugin-check-comment -->"))][0].id // empty')
+          if [ -n "$COMMENT_ID" ]; then
+            BODY=$(gh api "repos/${GITHUB_REPOSITORY}/issues/comments/${COMMENT_ID}" --jq '.body' | sed -E 's/[✅📊🤖❌⚠️]//g; s/^> \*\* Status:/> **Status:/g; s/#  WordPress Plugin Check Report/# WordPress Plugin Check Report/g; s/##  Report/## Report/g; s/^  +//')
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${COMMENT_ID}" -f body="$BODY" >/dev/null
+          fi

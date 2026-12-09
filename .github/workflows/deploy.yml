@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.3.0). Leave empty to use Stable tag from readme.txt."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -12,9 +18,17 @@ jobs:
   verify:
     name: Pre-Deploy Gate (WPCS, PHPCompat, Unit Tests)
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version-check.outputs.tag }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Ensure manual releases run from main branch
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "Manual releases must be triggered from the main branch (got ${GITHUB_REF})."
+          exit 1
 
       - name: Setup PHP 8.4
         uses: shivammathur/setup-php@v2
@@ -33,13 +47,21 @@ jobs:
           vendor/bin/phpcs
 
       - name: Verify release tag matches plugin version and readme.txt changelog
+        id: version-check
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
           PHP_VER=$(grep -m1 "Version:" cope-login.php | sed -E 's/.*Version:[[:space:]]*([^[:space:]]+).*/\1/')
           README_VER=$(grep -m1 "Stable tag:" readme.txt | sed -E 's/.*Stable tag:[[:space:]]*([^[:space:]]+).*/\1/')
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            INPUT_TAG="${{ inputs.tag }}"
+            TARGET_TAG="${INPUT_TAG:-v${README_VER}}"
+          else
+            TARGET_TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TARGET_TAG#v}"
           test "$PHP_VER" = "$VERSION" || { echo "Version mismatch: cope-login.php=$PHP_VER tag=$VERSION"; exit 1; }
           test "$README_VER" = "$VERSION" || { echo "Version mismatch: readme.txt=$README_VER tag=$VERSION"; exit 1; }
           grep -qE "^= ${VERSION} =" readme.txt || { echo "Missing changelog section '= ${VERSION} =' in readme.txt"; exit 1; }
+          echo "tag=${TARGET_TAG}" >> "$GITHUB_OUTPUT"
 
   deploy:
     name: Deploy Plugin & Create Release
@@ -48,6 +70,19 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create and push tag on manual workflow_dispatch
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          TARGET_TAG="${{ needs.verify.outputs.tag }}"
+          git config user.name "CopeWP"
+          git config user.email "thecopewp@gmail.com"
+          if ! git rev-parse -q --verify "refs/tags/${TARGET_TAG}" >/dev/null; then
+            git tag -a "${TARGET_TAG}" -m "Release ${TARGET_TAG}"
+            git push origin "${TARGET_TAG}"
+          fi
 
       - name: Deploy to WordPress.org
         id: deploy
@@ -79,14 +114,15 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          TARGET_TAG="${{ needs.verify.outputs.tag }}"
+          VERSION="${TARGET_TAG#v}"
           awk -v ver="$VERSION" '
             $0 ~ "^= " ver " =" { capture = 1; next }
             capture && /^= / { exit }
             capture { print }
           ' readme.txt > "${RUNNER_TEMP}/release-notes.md"
 
-          AUTO_NOTES=$(gh api -X POST "repos/${GITHUB_REPOSITORY}/releases/generate-notes" -f tag_name="${GITHUB_REF_NAME}" --jq '.body' || true)
+          AUTO_NOTES=$(gh api -X POST "repos/${GITHUB_REPOSITORY}/releases/generate-notes" -f tag_name="${TARGET_TAG}" --jq '.body' || true)
           if [ -s "${RUNNER_TEMP}/release-notes.md" ] && [ -n "$AUTO_NOTES" ]; then
             printf '## Highlights\n\n%s\n\n%s\n' "$(cat "${RUNNER_TEMP}/release-notes.md")" "$AUTO_NOTES" > "${RUNNER_TEMP}/final-notes.md"
           elif [ -n "$AUTO_NOTES" ]; then
@@ -100,12 +136,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ZIP_PATH: ${{ steps.deploy.outputs.zip-path }}
         run: |
+          TARGET_TAG="${{ needs.verify.outputs.tag }}"
           if [ -n "$ZIP_PATH" ] && [ -f "$ZIP_PATH" ]; then
-            gh release create "${GITHUB_REF_NAME}" "${ZIP_PATH}#cope-login-${GITHUB_REF_NAME}.zip" \
-              --title "Cope Login ${GITHUB_REF_NAME}" \
+            gh release create "${TARGET_TAG}" "${ZIP_PATH}#cope-login-${TARGET_TAG}.zip" \
+              --title "Cope Login ${TARGET_TAG}" \
               --notes-file "${RUNNER_TEMP}/final-notes.md"
           else
-            gh release create "${GITHUB_REF_NAME}" \
-              --title "Cope Login ${GITHUB_REF_NAME}" \
+            gh release create "${TARGET_TAG}" \
+              --title "Cope Login ${TARGET_TAG}" \
               --notes-file "${RUNNER_TEMP}/final-notes.md"
           fi
