@@ -181,7 +181,15 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 			$remote_addr = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 
 			if ( ! empty( $opts['trust_proxy_headers'] ) ) {
-				$proxy_headers = array( 'HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP' );
+				// Only honor CF-Connecting-IP when Cloudflare's own ray header accompanies the request.
+				if ( ! empty( $_SERVER['HTTP_CF_RAY'] ) && ! empty( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) {
+					$cf_ip = trim( sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) );
+					if ( filter_var( $cf_ip, FILTER_VALIDATE_IP ) ) {
+						return $cf_ip;
+					}
+				}
+
+				$proxy_headers = array( 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP' );
 				foreach ( $proxy_headers as $header ) {
 					if ( ! empty( $_SERVER[ $header ] ) ) {
 						$raw   = sanitize_text_field( wp_unslash( $_SERVER[ $header ] ) );
@@ -642,7 +650,7 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 		 * @return WP_User|WP_Error|null
 		 */
 		public function validate_honeypot_login( $user, $username, $password ) {
-			if ( ! $this->is_post_request() || ( '' === $username && '' === $password ) ) {
+			if ( ! $this->is_post_request() || $this->is_non_form_api_request() || ( '' === $username && '' === $password ) ) {
 				return $user;
 			}
 			if ( $this->is_honeypot_tripped() ) {
@@ -775,7 +783,7 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 		 * @return WP_User|WP_Error|null
 		 */
 		public function validate_turnstile_login( $user, $username, $password ) {
-			if ( ! $this->is_post_request() || ( '' === $username && '' === $password ) ) {
+			if ( ! $this->is_post_request() || $this->is_non_form_api_request() || ( '' === $username && '' === $password ) ) {
 				return $user;
 			}
 			$check = $this->verify_turnstile_token();
@@ -878,11 +886,23 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 					if ( 0 === strpos( $target, 'http://' ) || 0 === strpos( $target, 'https://' ) ) {
 						return esc_url_raw( $target );
 					}
+					if ( 0 === strpos( $target, '//' ) ) {
+						continue;
+					}
 					return esc_url_raw( home_url( '/' . ltrim( $target, '/' ) ) );
 				}
 			}
 
 			return $redirect_to;
+		}
+
+		/**
+		 * Detect non-HTML API requests (REST / XML-RPC) where form captchas/honeypots do not render.
+		 *
+		 * @return bool
+		 */
+		private function is_non_form_api_request() {
+			return ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST );
 		}
 
 		/**

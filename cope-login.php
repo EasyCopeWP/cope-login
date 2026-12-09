@@ -73,6 +73,25 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			add_option( $this->redirect_option, '' );
 		}
 
+		/**
+		 * Delete all plugin options for the current site context.
+		 *
+		 * @return void
+		 */
+		private static function delete_site_options() {
+			$option_keys = array(
+				'copewp_page_slug',
+				'copewp_page_redirect',
+				'cope_login_options',
+				'cope_login_security_options',
+				'cope_login_lockouts',
+				'cope_login_audit_log',
+			);
+			foreach ( $option_keys as $option_key ) {
+				delete_option( $option_key );
+			}
+		}
+
 		public static function uninstall() {
 			global $wpdb;
 			if ( is_multisite() ) {
@@ -83,22 +102,12 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 				if ( $blogs ) {
 					foreach ( $blogs as $blog ) {
 						switch_to_blog( $blog );
-						delete_option( 'copewp_page_slug' );
-						delete_option( 'copewp_page_redirect' );
-						delete_option( 'cope_login_options' );
-						delete_option( 'cope_login_security_options' );
-						delete_option( 'cope_login_lockouts' );
-						delete_option( 'cope_login_audit_log' );
+						self::delete_site_options();
 					}
 					restore_current_blog();
 				}
 			} else {
-				delete_option( 'copewp_page_slug' );
-				delete_option( 'copewp_page_redirect' );
-				delete_option( 'cope_login_options' );
-				delete_option( 'cope_login_security_options' );
-				delete_option( 'cope_login_lockouts' );
-				delete_option( 'cope_login_audit_log' );
+				self::delete_site_options();
 			}
 		}
 
@@ -340,17 +349,26 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			}
 
 			// Background.
-			$css .= 'body.login { background-color: ' . esc_attr( $options['bg_color'] ) . ' !important; }';
+			$bg_color         = sanitize_hex_color( (string) $options['bg_color'] );
+			$bg_color         = $bg_color ? $bg_color : '#f1f1f1';
+			$bg_color_2       = sanitize_hex_color( (string) $options['bg_color_2'] );
+			$bg_color_2       = $bg_color_2 ? $bg_color_2 : '#f1f1f1';
+			$allowed_grad_dir = array( 'to bottom', 'to top', 'to right', 'to bottom right', '45deg' );
+			$grad_dir         = in_array( $options['bg_gradient_dir'], $allowed_grad_dir, true ) ? $options['bg_gradient_dir'] : 'to bottom';
+
+			$css .= 'body.login { background-color: ' . $bg_color . ' !important; }';
 			if ( $options['bg_use_gradient'] ) {
-				$css .= 'body.login { background-image: linear-gradient(' . esc_attr( $options['bg_gradient_dir'] ) . ', ' . esc_attr( $options['bg_color'] ) . ', ' . esc_attr( $options['bg_color_2'] ) . ') !important; background-attachment: fixed !important; }';
+				$css .= 'body.login { background-image: linear-gradient(' . $grad_dir . ', ' . $bg_color . ', ' . $bg_color_2 . ') !important; background-attachment: fixed !important; }';
 			}
 			if ( ! empty( $options['bg_image_url'] ) ) {
-				$css .= 'body.login { background-image: url("' . esc_url_raw( $options['bg_image_url'] ) . '") !important; background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; background-attachment: fixed !important; }';
+				$safe_bg_url = str_replace( array( '"', "'", '(', ')', ';', '{', '}' ), '', esc_url_raw( (string) $options['bg_image_url'] ) );
+				$css        .= 'body.login { background-image: url("' . $safe_bg_url . '") !important; background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; background-attachment: fixed !important; }';
 			}
 
 			// Logo.
 			if ( ! empty( $options['logo_url'] ) ) {
-				$css .= '.login h1 a { background-image: url("' . esc_url_raw( $options['logo_url'] ) . '") !important; background-size: contain !important; width: ' . absint( $options['logo_width'] ) . 'px !important; height: ' . absint( $options['logo_height'] ) . 'px !important; margin-bottom: 20px !important; text-indent: -9999px !important; overflow: hidden !important; display: block !important; }';
+				$safe_logo_url = str_replace( array( '"', "'", '(', ')', ';', '{', '}' ), '', esc_url_raw( (string) $options['logo_url'] ) );
+				$css          .= '.login h1 a { background-image: url("' . $safe_logo_url . '") !important; background-size: contain !important; width: ' . absint( $options['logo_width'] ) . 'px !important; height: ' . absint( $options['logo_height'] ) . 'px !important; margin-bottom: 20px !important; text-indent: -9999px !important; overflow: hidden !important; display: block !important; }';
 				if ( $options['logo_center'] ) {
 					$css .= '.login h1 a { margin-left: auto !important; margin-right: auto !important; }';
 				} else {
@@ -359,10 +377,24 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			}
 
 			// Form Styling.
-			$form_bg = ! empty( $options['form_bg_color'] ) ? $options['form_bg_color'] : '#ffffff';
-			if ( $options['form_opacity'] < 100 ) {
-				$rgb     = $this->hex2rgb( $form_bg );
-				$opacity = $options['form_opacity'] / 100;
+			$form_bg_hex       = sanitize_hex_color( (string) $options['form_bg_color'] );
+			$form_bg_hex       = $form_bg_hex ? $form_bg_hex : '#ffffff';
+			$form_border_color = sanitize_hex_color( (string) $options['form_border_color'] );
+			$form_border_color = $form_border_color ? $form_border_color : '#c3c4c7';
+			$form_text_color   = sanitize_hex_color( (string) $options['form_text_color'] );
+			$form_text_color   = $form_text_color ? $form_text_color : '#3c434a';
+			$btn_bg_color      = sanitize_hex_color( (string) $options['btn_bg_color'] );
+			$btn_bg_color      = $btn_bg_color ? $btn_bg_color : '#2271b1';
+			$btn_hover_color   = sanitize_hex_color( (string) $options['btn_hover_bg_color'] );
+			$btn_hover_color   = $btn_hover_color ? $btn_hover_color : '#135e96';
+			$btn_text_color    = sanitize_hex_color( (string) $options['btn_text_color'] );
+			$btn_text_color    = $btn_text_color ? $btn_text_color : '#ffffff';
+
+			$form_bg      = $form_bg_hex;
+			$form_opacity = max( 0, min( 100, (int) $options['form_opacity'] ) );
+			if ( $form_opacity < 100 ) {
+				$rgb     = $this->hex2rgb( $form_bg_hex );
+				$opacity = $form_opacity / 100;
 				$form_bg = "rgba({$rgb[0]}, {$rgb[1]}, {$rgb[2]}, {$opacity})";
 			}
 
@@ -374,7 +406,7 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			);
 			$shadow  = isset( $shadows[ $options['shadow_depth'] ] ) ? $shadows[ $options['shadow_depth'] ] : $shadows['medium'];
 
-			$css .= '.login form { background: ' . esc_attr( $form_bg ) . ' !important; border: 1px solid ' . esc_attr( $options['form_border_color'] ) . ' !important; box-shadow: ' . esc_attr( $shadow ) . ' !important; margin-top: 20px !important; padding: 26px 24px 34px !important; border-radius: 8px !important; z-index: 1; position: relative; clear: both; ';
+			$css .= '.login form { background: ' . $form_bg . ' !important; border: 1px solid ' . $form_border_color . ' !important; box-shadow: ' . $shadow . ' !important; margin-top: 20px !important; padding: 26px 24px 34px !important; border-radius: 8px !important; z-index: 1; position: relative; clear: both; ';
 			if ( $options['form_blur'] > 0 ) {
 				$css .= 'backdrop-filter: blur(' . absint( $options['form_blur'] ) . 'px) !important; -webkit-backdrop-filter: blur(' . absint( $options['form_blur'] ) . 'px) !important; ';
 			}
@@ -393,22 +425,22 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 				$css .= '@keyframes copeLoginFadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }';
 			}
 
-			$css .= '.login label { color: ' . esc_attr( $options['form_text_color'] ) . ' !important; font-weight: 500 !important; cursor: pointer; }';
+			$css .= '.login label { color: ' . $form_text_color . ' !important; font-weight: 500 !important; cursor: pointer; }';
 			$css .= '.login input[type="text"], .login input[type="password"] { border-radius: ' . absint( $options['input_border_radius'] ) . 'px !important; border: 1px solid #ddd !important; padding: 8px 12px !important; margin-bottom: 5px !important; width: 100% !important; box-sizing: border-box !important; transition: border-color 0.2s, box-shadow 0.2s !important; }';
 			$css .= '.login .wp-pwd .input { padding-right: 40px !important; }';
-			$css .= '.login input[type="text"]:focus, .login input[type="password"]:focus { border-color: ' . esc_attr( $options['btn_bg_color'] ) . ' !important; box-shadow: 0 0 0 2px ' . esc_attr( $options['btn_bg_color'] ) . '33 !important; outline: none !important; }';
+			$css .= '.login input[type="text"]:focus, .login input[type="password"]:focus { border-color: ' . $btn_bg_color . ' !important; box-shadow: 0 0 0 2px ' . $btn_bg_color . '33 !important; outline: none !important; }';
 
 			// Button.
-			$css .= '.login .button-primary { background: ' . esc_attr( $options['btn_bg_color'] ) . ' !important; border-color: ' . esc_attr( $options['btn_bg_color'] ) . ' !important; color: ' . esc_attr( $options['btn_text_color'] ) . ' !important; border-radius: ' . absint( $options['btn_border_radius'] ) . 'px !important; height: auto !important; min-height: 32px !important; padding: ' . absint( $options['btn_padding_v'] ) . 'px ' . absint( $options['btn_padding_h'] ) . 'px !important; font-size: ' . absint( $options['btn_font_size'] ) . 'px !important; font-weight: 400 !important; text-transform: none !important; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important; box-shadow: 0 1px 0 ' . esc_attr( $options['btn_hover_bg_color'] ) . ' !important; text-shadow: none !important; cursor: pointer !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; line-height: 30px !important; ';
+			$css .= '.login .button-primary { background: ' . $btn_bg_color . ' !important; border-color: ' . $btn_bg_color . ' !important; color: ' . $btn_text_color . ' !important; border-radius: ' . absint( $options['btn_border_radius'] ) . 'px !important; height: auto !important; min-height: 32px !important; padding: ' . absint( $options['btn_padding_v'] ) . 'px ' . absint( $options['btn_padding_h'] ) . 'px !important; font-size: ' . absint( $options['btn_font_size'] ) . 'px !important; font-weight: 400 !important; text-transform: none !important; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important; box-shadow: 0 1px 0 ' . $btn_hover_color . ' !important; text-shadow: none !important; cursor: pointer !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; line-height: 30px !important; ';
 			if ( $options['btn_full_width'] ) {
 				$css .= 'width: 100% !important; float: none !important; margin-top: 15px !important; ';
 			}
 			$css .= ' }';
-			$css .= '.login .button-primary:hover, .login .button-primary:focus { background: ' . esc_attr( $options['btn_hover_bg_color'] ) . ' !important; border-color: ' . esc_attr( $options['btn_hover_bg_color'] ) . ' !important; transform: translateY(-0.5px) !important; box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important; }';
+			$css .= '.login .button-primary:hover, .login .button-primary:focus { background: ' . $btn_hover_color . ' !important; border-color: ' . $btn_hover_color . ' !important; transform: translateY(-0.5px) !important; box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important; }';
 			$css .= '.login .button-primary:active { transform: translateY(0) !important; }';
 
 			// Links.
-			$css .= '.login #nav a, .login #backtoblog a { color: ' . esc_attr( $options['form_text_color'] ) . ' !important; opacity: 0.8; transition: opacity 0.2s; }';
+			$css .= '.login #nav a, .login #backtoblog a { color: ' . $form_text_color . ' !important; opacity: 0.8; transition: opacity 0.2s; }';
 			$css .= '.login #nav a:hover, .login #backtoblog a:hover { opacity: 1; }';
 
 			return $css;
@@ -459,20 +491,28 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 		}
 
 		/**
-		 * Convert hex to rgb
+		 * Convert hex color string to an RGB integer triplet.
+		 *
+		 * @param string $hex Hex color string.
+		 * @return array{0:int,1:int,2:int}
 		 */
 		private function hex2rgb( $hex ) {
-			$hex = str_replace( '#', '', $hex );
-			if ( strlen( $hex ) === 3 ) {
-				$r = hexdec( substr( $hex, 0, 1 ) . substr( $hex, 0, 1 ) );
-				$g = hexdec( substr( $hex, 1, 1 ) . substr( $hex, 1, 1 ) );
-				$b = hexdec( substr( $hex, 2, 1 ) . substr( $hex, 2, 1 ) );
-			} else {
-				$r = hexdec( substr( $hex, 0, 2 ) );
-				$g = hexdec( substr( $hex, 2, 2 ) );
-				$b = hexdec( substr( $hex, 4, 2 ) );
+			$hex = ltrim( trim( (string) $hex ), '#' );
+			if ( 3 === strlen( $hex ) ) {
+				return array(
+					hexdec( $hex[0] . $hex[0] ),
+					hexdec( $hex[1] . $hex[1] ),
+					hexdec( $hex[2] . $hex[2] ),
+				);
 			}
-			return array( $r, $g, $b );
+			if ( 6 === strlen( $hex ) ) {
+				return array(
+					hexdec( substr( $hex, 0, 2 ) ),
+					hexdec( substr( $hex, 2, 2 ) ),
+					hexdec( substr( $hex, 4, 2 ) ),
+				);
+			}
+			return array( 255, 255, 255 );
 		}
 	}
 

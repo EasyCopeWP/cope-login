@@ -1029,7 +1029,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 				add_settings_error( $this->slug_option, 'not_admin', __( 'Only the site admin can change this setting.', 'cope-login' ) );
 				return get_option( $this->slug_option, 'login' );
 			}
-			$value = sanitize_title_with_dashes( $value );
+			$value = is_scalar( $value ) ? sanitize_title_with_dashes( (string) $value ) : '';
 			if ( in_array( $value, array( 'wp-login', 'wp-admin', 'admin', '' ), true ) ) {
 				add_settings_error( $this->slug_option, 'invalid_slug', __( 'This slug is not allowed.', 'cope-login' ) );
 				return get_option( $this->slug_option, 'login' );
@@ -1054,7 +1054,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 		 * @return string The sanitized redirect.
 		 */
 		public function sanitize_redirect( $value ) {
-			$value = trim( (string) $value );
+			$value = is_scalar( $value ) ? trim( (string) $value ) : '';
 			if ( '' === $value || '1' === $value ) {
 				return '';
 			}
@@ -1079,6 +1079,52 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 		}
 
 		/**
+		 * Sanitize a hex color value with empty-string fallback.
+		 *
+		 * @param mixed  $value   Raw value.
+		 * @param string $default Fallback color or empty string.
+		 * @return string
+		 */
+		private function sanitize_hex_or_default( $value, $default = '' ) {
+			if ( ! is_scalar( $value ) ) {
+				return $default;
+			}
+			$color = sanitize_hex_color( (string) $value );
+			return $color ? $color : $default;
+		}
+
+		/**
+		 * Sanitize a scalar single-line or multiline string option safely on PHP 8+.
+		 *
+		 * @param array  $options   Source options array.
+		 * @param string $key       Key name.
+		 * @param string $default   Default string value.
+		 * @param bool   $multiline Whether to preserve newlines.
+		 * @return string
+		 */
+		private function sanitize_string_option( $options, $key, $default = '', $multiline = false ) {
+			if ( ! isset( $options[ $key ] ) || ! is_scalar( $options[ $key ] ) ) {
+				return $default;
+			}
+			$raw = (string) $options[ $key ];
+			return $multiline ? sanitize_textarea_field( $raw ) : sanitize_text_field( $raw );
+		}
+
+		/**
+		 * Sanitize a URL option safely from scalar input.
+		 *
+		 * @param array  $options Source options array.
+		 * @param string $key     Key name.
+		 * @return string
+		 */
+		private function sanitize_url_option( $options, $key ) {
+			if ( ! isset( $options[ $key ] ) || ! is_scalar( $options[ $key ] ) ) {
+				return '';
+			}
+			return esc_url_raw( trim( (string) $options[ $key ] ) );
+		}
+
+		/**
 		 * Sanitize the customization options before saving.
 		 *
 		 * @param array $options The options array entered by the user.
@@ -1091,51 +1137,57 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 
 			$sanitized = array();
 
-			// Logo
-			$sanitized['logo_url']        = isset( $options['logo_url'] ) ? esc_url_raw( $options['logo_url'] ) : '';
-			$sanitized['logo_id']         = isset( $options['logo_id'] ) ? absint( $options['logo_id'] ) : 0;
-			$sanitized['logo_width']      = isset( $options['logo_width'] ) ? absint( $options['logo_width'] ) : 80;
-			$sanitized['logo_height']     = isset( $options['logo_height'] ) ? absint( $options['logo_height'] ) : 80;
-			$sanitized['logo_center']     = isset( $options['logo_center'] ) ? (bool) $options['logo_center'] : false;
-			$sanitized['logo_link_url']   = isset( $options['logo_link_url'] ) ? esc_url_raw( $options['logo_link_url'] ) : '';
-			$sanitized['logo_hover_text'] = isset( $options['logo_hover_text'] ) ? sanitize_text_field( $options['logo_hover_text'] ) : '';
+			// Logo.
+			$sanitized['logo_url']        = $this->sanitize_url_option( $options, 'logo_url' );
+			$sanitized['logo_id']         = isset( $options['logo_id'] ) && is_scalar( $options['logo_id'] ) ? absint( $options['logo_id'] ) : 0;
+			$sanitized['logo_width']      = isset( $options['logo_width'] ) && is_scalar( $options['logo_width'] ) ? absint( $options['logo_width'] ) : 80;
+			$sanitized['logo_height']     = isset( $options['logo_height'] ) && is_scalar( $options['logo_height'] ) ? absint( $options['logo_height'] ) : 80;
+			$sanitized['logo_center']     = ! empty( $options['logo_center'] );
+			$sanitized['logo_link_url']   = $this->sanitize_url_option( $options, 'logo_link_url' );
+			$sanitized['logo_hover_text'] = $this->sanitize_string_option( $options, 'logo_hover_text', '' );
 
-			// Background
-			$sanitized['bg_color']        = isset( $options['bg_color'] ) ? sanitize_hex_color( $options['bg_color'] ) : '';
-			$sanitized['bg_use_gradient'] = isset( $options['bg_use_gradient'] ) ? (bool) $options['bg_use_gradient'] : false;
-			$sanitized['bg_color_2']      = isset( $options['bg_color_2'] ) ? sanitize_hex_color( $options['bg_color_2'] ) : '';
-			$sanitized['bg_gradient_dir'] = isset( $options['bg_gradient_dir'] ) ? sanitize_text_field( $options['bg_gradient_dir'] ) : 'to bottom';
-			$sanitized['bg_image_url']    = isset( $options['bg_image_url'] ) ? esc_url_raw( $options['bg_image_url'] ) : '';
-			$sanitized['bg_image_id']     = isset( $options['bg_image_id'] ) ? absint( $options['bg_image_id'] ) : 0;
+			// Background.
+			$allowed_grad_dirs            = array( 'to bottom', 'to top', 'to right', 'to bottom right', '45deg' );
+			$grad_dir                     = $this->sanitize_string_option( $options, 'bg_gradient_dir', 'to bottom' );
+			$sanitized['bg_color']        = $this->sanitize_hex_or_default( isset( $options['bg_color'] ) ? $options['bg_color'] : '', '' );
+			$sanitized['bg_use_gradient'] = ! empty( $options['bg_use_gradient'] );
+			$sanitized['bg_color_2']      = $this->sanitize_hex_or_default( isset( $options['bg_color_2'] ) ? $options['bg_color_2'] : '', '' );
+			$sanitized['bg_gradient_dir'] = in_array( $grad_dir, $allowed_grad_dirs, true ) ? $grad_dir : 'to bottom';
+			$sanitized['bg_image_url']    = $this->sanitize_url_option( $options, 'bg_image_url' );
+			$sanitized['bg_image_id']     = isset( $options['bg_image_id'] ) && is_scalar( $options['bg_image_id'] ) ? absint( $options['bg_image_id'] ) : 0;
 
-			// Form Styling
-			$sanitized['form_bg_color']     = isset( $options['form_bg_color'] ) ? sanitize_hex_color( $options['form_bg_color'] ) : '';
-			$sanitized['form_border_color'] = isset( $options['form_border_color'] ) ? sanitize_hex_color( $options['form_border_color'] ) : '';
-			$sanitized['form_text_color']   = isset( $options['form_text_color'] ) ? sanitize_hex_color( $options['form_text_color'] ) : '';
-			
-			// Form Advanced
-			$sanitized['form_opacity']      = isset( $options['form_opacity'] ) ? absint( $options['form_opacity'] ) : 100;
-			$sanitized['form_blur']         = isset( $options['form_blur'] ) ? absint( $options['form_blur'] ) : 0;
-			$sanitized['form_width']        = isset( $options['form_width'] ) ? absint( $options['form_width'] ) : 320;
-			
-			// Buttons
-			$sanitized['btn_text']          = isset( $options['btn_text'] ) ? sanitize_text_field( $options['btn_text'] ) : '';
-			$sanitized['btn_bg_color']      = isset( $options['btn_bg_color'] ) ? sanitize_hex_color( $options['btn_bg_color'] ) : '';
-			$sanitized['btn_hover_bg_color'] = isset( $options['btn_hover_bg_color'] ) ? sanitize_hex_color( $options['btn_hover_bg_color'] ) : '';
-			$sanitized['btn_text_color']    = isset( $options['btn_text_color'] ) ? sanitize_hex_color( $options['btn_text_color'] ) : '';
-			$sanitized['btn_font_size']     = isset( $options['btn_font_size'] ) ? absint( $options['btn_font_size'] ) : 13;
-			$sanitized['btn_padding_v']     = isset( $options['btn_padding_v'] ) ? absint( $options['btn_padding_v'] ) : 0;
-			$sanitized['btn_padding_h']     = isset( $options['btn_padding_h'] ) ? absint( $options['btn_padding_h'] ) : 12;
-			$sanitized['btn_border_radius'] = isset( $options['btn_border_radius'] ) ? absint( $options['btn_border_radius'] ) : 3;
-			$sanitized['btn_full_width']    = isset( $options['btn_full_width'] ) ? (bool) $options['btn_full_width'] : false;
-			
-			// Typography & Extra
-			$sanitized['font_family']       = isset( $options['font_family'] ) ? sanitize_text_field( $options['font_family'] ) : 'system';
-			$sanitized['input_border_radius'] = isset( $options['input_border_radius'] ) ? absint( $options['input_border_radius'] ) : 4;
-			$sanitized['shadow_depth']      = isset( $options['shadow_depth'] ) ? sanitize_text_field( $options['shadow_depth'] ) : 'medium';
-			$sanitized['enable_animation']  = isset( $options['enable_animation'] ) ? (bool) $options['enable_animation'] : false;
-			$sanitized['tagline']           = isset( $options['tagline'] ) ? sanitize_textarea_field( $options['tagline'] ) : '';
-			$sanitized['footer_text']       = isset( $options['footer_text'] ) ? sanitize_textarea_field( $options['footer_text'] ) : '';
+			// Form Styling.
+			$sanitized['form_bg_color']     = $this->sanitize_hex_or_default( isset( $options['form_bg_color'] ) ? $options['form_bg_color'] : '', '' );
+			$sanitized['form_border_color'] = $this->sanitize_hex_or_default( isset( $options['form_border_color'] ) ? $options['form_border_color'] : '', '' );
+			$sanitized['form_text_color']   = $this->sanitize_hex_or_default( isset( $options['form_text_color'] ) ? $options['form_text_color'] : '', '' );
+
+			// Form Advanced.
+			$sanitized['form_opacity'] = isset( $options['form_opacity'] ) && is_scalar( $options['form_opacity'] ) ? min( 100, absint( $options['form_opacity'] ) ) : 100;
+			$sanitized['form_blur']    = isset( $options['form_blur'] ) && is_scalar( $options['form_blur'] ) ? min( 50, absint( $options['form_blur'] ) ) : 0;
+			$sanitized['form_width']   = isset( $options['form_width'] ) && is_scalar( $options['form_width'] ) ? max( 240, min( 600, absint( $options['form_width'] ) ) ) : 320;
+
+			// Buttons.
+			$sanitized['btn_text']           = $this->sanitize_string_option( $options, 'btn_text', '' );
+			$sanitized['btn_bg_color']       = $this->sanitize_hex_or_default( isset( $options['btn_bg_color'] ) ? $options['btn_bg_color'] : '', '' );
+			$sanitized['btn_hover_bg_color'] = $this->sanitize_hex_or_default( isset( $options['btn_hover_bg_color'] ) ? $options['btn_hover_bg_color'] : '', '' );
+			$sanitized['btn_text_color']     = $this->sanitize_hex_or_default( isset( $options['btn_text_color'] ) ? $options['btn_text_color'] : '', '' );
+			$sanitized['btn_font_size']      = isset( $options['btn_font_size'] ) && is_scalar( $options['btn_font_size'] ) ? absint( $options['btn_font_size'] ) : 13;
+			$sanitized['btn_padding_v']      = isset( $options['btn_padding_v'] ) && is_scalar( $options['btn_padding_v'] ) ? absint( $options['btn_padding_v'] ) : 0;
+			$sanitized['btn_padding_h']      = isset( $options['btn_padding_h'] ) && is_scalar( $options['btn_padding_h'] ) ? absint( $options['btn_padding_h'] ) : 12;
+			$sanitized['btn_border_radius']  = isset( $options['btn_border_radius'] ) && is_scalar( $options['btn_border_radius'] ) ? absint( $options['btn_border_radius'] ) : 3;
+			$sanitized['btn_full_width']     = ! empty( $options['btn_full_width'] );
+
+			// Typography & Extra.
+			$allowed_fonts                  = array( 'system', 'modern-sans', 'geometric', 'serif', 'mono', 'Inter', 'Outfit', 'Roboto' );
+			$font                           = $this->sanitize_string_option( $options, 'font_family', 'system' );
+			$allowed_shadows                = array( 'none', 'soft', 'medium', 'deep' );
+			$shadow                         = $this->sanitize_string_option( $options, 'shadow_depth', 'medium' );
+			$sanitized['font_family']       = in_array( $font, $allowed_fonts, true ) ? $font : 'system';
+			$sanitized['input_border_radius'] = isset( $options['input_border_radius'] ) && is_scalar( $options['input_border_radius'] ) ? absint( $options['input_border_radius'] ) : 4;
+			$sanitized['shadow_depth']      = in_array( $shadow, $allowed_shadows, true ) ? $shadow : 'medium';
+			$sanitized['enable_animation']  = ! empty( $options['enable_animation'] );
+			$sanitized['tagline']           = $this->sanitize_string_option( $options, 'tagline', '', true );
+			$sanitized['footer_text']       = $this->sanitize_string_option( $options, 'footer_text', '', true );
 
 			return $sanitized;
 		}
@@ -1315,7 +1367,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 				update_option( Copewp_Login_Security::OPTION_KEY, $this->sanitize_security_options( $decoded[ Copewp_Login_Security::OPTION_KEY ] ) );
 			}
 
-			wp_send_json_success( array( 'message' => __( 'Settings imported! Reloading…', 'cope-login' ) ) );
+			wp_send_json_success( array( 'message' => __( 'Settings imported and applied.', 'cope-login' ) ) );
 		}
 
 		/**

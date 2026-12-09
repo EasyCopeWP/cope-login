@@ -90,7 +90,12 @@ defined( 'ABSPATH' ) || exit;
 								<?php foreach ( $audit_logs as $row ) : ?>
 									<?php
 									$event = isset( $row['event'] ) ? (string) $row['event'] : 'unknown';
-									$time  = isset( $row['time'] ) ? wp_date( 'Y-m-d H:i:s', (int) $row['time'] ) : '-';
+									if ( isset( $row['time'] ) ) {
+										$timestamp = (int) $row['time'];
+										$time      = function_exists( 'wp_date' ) ? wp_date( 'Y-m-d H:i:s', $timestamp ) : date_i18n( 'Y-m-d H:i:s', $timestamp );
+									} else {
+										$time = '-';
+									}
 									?>
 									<tr data-event="<?php echo esc_attr( $event ); ?>">
 										<td><?php echo esc_html( $time ); ?></td>
