@@ -47,12 +47,86 @@
 #copewp-login-settings-wrap h1 {
     font-size: 22px;
     font-weight: 700;
-    margin-bottom: 20px;
+    margin: 0;
     display: flex;
     align-items: center;
     gap: 10px;
     color: var(--cope-text-main);
     letter-spacing: -0.01em;
+}
+
+.copewp-sticky-header {
+    position: sticky;
+    top: 32px;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: var(--cope-card-bg);
+    border: 1px solid var(--cope-border);
+    border-radius: var(--cope-radius);
+    padding: 12px 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.copewp-sticky-header__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.copewp-dirty-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--cope-warning-bg);
+    color: var(--cope-warning);
+    border: 1px solid #fde68a;
+}
+
+.copewp-dirty-badge[hidden],
+#copewp-login-settings-wrap #submit[hidden] {
+    display: none;
+}
+
+.copewp-section-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--cope-border);
+}
+
+.copewp-section-pills a {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--cope-text-secondary);
+    background: var(--cope-bg);
+    border: 1px solid var(--cope-border);
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.copewp-section-pills a:hover {
+    border-color: var(--cope-primary);
+    color: var(--cope-primary);
+    background: var(--cope-card-bg);
+}
+
+.copewp-customizer-controls .copewp-card {
+    scroll-margin-top: 112px;
 }
 
 #copewp-login-settings-wrap h1 .dashicons {
@@ -727,7 +801,7 @@
 
 .copewp-preview-sticky {
     position: sticky;
-    top: 48px;
+    top: 108px;
 }
 
 .copewp-live-stage {
@@ -1052,6 +1126,10 @@
 }
 
 @media (max-width: 782px) {
+    .copewp-sticky-header {
+        top: 46px;
+        padding: 10px 12px;
+    }
     #copewp-login-settings-wrap {
         margin: 12px 10px 32px;
     }

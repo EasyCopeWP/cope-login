@@ -178,12 +178,30 @@ class CopeLoginSaveHandler {
 	constructor() {
 		this.form = document.querySelector('#copewp-login-settings-wrap form.copewp-settings-form');
 		this.saveBtn = document.getElementById('submit');
+		this.dirtyBadge = document.getElementById('copewp-dirty-badge');
 		this.init();
 	}
 
 	init() {
 		if (!this.form) return;
 		this.form.addEventListener('submit', (e) => this.handleSave(e));
+		this.form.addEventListener('input', () => this.setDirty(true));
+		this.form.addEventListener('change', () => this.setDirty(true));
+
+		document.addEventListener('keydown', (e) => {
+			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+				if (this.saveBtn && !this.saveBtn.hidden && !this.saveBtn.disabled) {
+					e.preventDefault();
+					this.form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+				}
+			}
+		});
+	}
+
+	setDirty(dirty) {
+		if (this.dirtyBadge) {
+			this.dirtyBadge.hidden = !dirty;
+		}
 	}
 
 	handleSave(e) {
@@ -205,6 +223,7 @@ class CopeLoginSaveHandler {
 		.then(response => response.json())
 		.then(data => {
 			if (data.success) {
+				this.setDirty(false);
 				CopeLoginToast.show(data.data.message || 'Settings saved!', 'success');
 				const activeUrlCode = document.getElementById('mk-current-login-url-text');
 				if (activeUrlCode && data.data.login_url) {
@@ -366,12 +385,13 @@ class CopeLoginLivePreview {
 document.addEventListener('DOMContentLoaded', () => {
 	const modal = new CopeLoginModal();
 	new CopeLoginSlugHandler();
-	new CopeLoginSaveHandler();
+	const saveHandler = new CopeLoginSaveHandler();
 	const livePreview = new CopeLoginLivePreview();
 
 	// Tab switching
 	const tabs = document.querySelectorAll('.nav-tab-wrapper .nav-tab');
 	const contents = document.querySelectorAll('.copewp-tab-content');
+	const submitBtn = document.getElementById('submit');
 
 	tabs.forEach(tab => {
 		tab.addEventListener('click', function (e) {
@@ -387,6 +407,10 @@ document.addEventListener('DOMContentLoaded', () => {
 				const targetContent = document.getElementById('tab-' + tabName);
 				if (targetContent) {
 					targetContent.classList.add('active');
+				}
+
+				if (submitBtn) {
+					submitBtn.hidden = (tabName === 'whatsnew');
 				}
 
 				const hiddenTabInput = document.getElementById('copewp_active_tab');
@@ -579,6 +603,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			const name = btn.getAttribute('data-preset');
 			if (presets[name]) {
 				applyPresetValues(presets[name]);
+				saveHandler.setDirty(true);
 				CopeLoginToast.show('Preset applied. Click Save Changes to persist.', 'success');
 			}
 		});

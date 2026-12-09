@@ -351,32 +351,40 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 			$event_filter = 'all';
 			?>
 			<div class="wrap" id="copewp-login-settings-wrap">
-				<h1>
-					<span class="dashicons dashicons-shield-alt" aria-hidden="true"></span>
-					<?php esc_html_e( 'Cope Login Settings', 'cope-login' ); ?>
-				</h1>
-
-				<nav class="nav-tab-wrapper">
-					<a href="?page=<?php echo esc_attr( $this->settings_page ); ?>&tab=general" class="nav-tab <?php echo 'general' === $active_tab ? 'nav-tab-active' : ''; ?>">
-						<?php esc_html_e( 'General Settings', 'cope-login' ); ?>
-					</a>
-					<a href="?page=<?php echo esc_attr( $this->settings_page ); ?>&tab=security" class="nav-tab <?php echo 'security' === $active_tab ? 'nav-tab-active' : ''; ?>">
-						<?php esc_html_e( 'Security', 'cope-login' ); ?>
-					</a>
-					<a href="?page=<?php echo esc_attr( $this->settings_page ); ?>&tab=customization" class="nav-tab <?php echo 'customization' === $active_tab ? 'nav-tab-active' : ''; ?>">
-						<?php esc_html_e( 'Login Page Customization', 'cope-login' ); ?>
-					</a>
-					<a href="?page=<?php echo esc_attr( $this->settings_page ); ?>&tab=activity" class="nav-tab <?php echo 'activity' === $active_tab ? 'nav-tab-active' : ''; ?>">
-						<?php esc_html_e( 'Activity & Sessions', 'cope-login' ); ?>
-					</a>
-					<a href="?page=<?php echo esc_attr( $this->settings_page ); ?>&tab=whatsnew" class="nav-tab <?php echo 'whatsnew' === $active_tab ? 'nav-tab-active' : ''; ?>">
-						<?php esc_html_e( "What's New", 'cope-login' ); ?>
-					</a>
-				</nav>
-
 				<form method="post" action="<?php echo esc_url( add_query_arg( 'tab', $active_tab, admin_url( 'options.php' ) ) ); ?>" autocomplete="off" class="copewp-settings-form">
 					<?php settings_fields( 'copewp_page_settings_group' ); ?>
 					<input type="hidden" name="active_tab" id="copewp_active_tab" value="<?php echo esc_attr( $active_tab ); ?>">
+
+					<header class="copewp-sticky-header" id="copewp-sticky-header">
+						<div class="copewp-sticky-header__title">
+							<h1>
+								<span class="dashicons dashicons-shield-alt" aria-hidden="true"></span>
+								<?php esc_html_e( 'Cope Login Settings', 'cope-login' ); ?>
+							</h1>
+						</div>
+						<div class="copewp-sticky-header__actions">
+							<span id="copewp-dirty-badge" class="copewp-dirty-badge" hidden><?php esc_html_e( 'Unsaved changes', 'cope-login' ); ?></span>
+							<input type="submit" name="submit" id="submit" class="button button-primary" value="<?php esc_attr_e( 'Save Changes', 'cope-login' ); ?>" <?php echo 'whatsnew' === $active_tab ? 'hidden' : ''; ?> />
+						</div>
+					</header>
+
+					<nav class="nav-tab-wrapper">
+						<a href="?page=<?php echo esc_attr( $this->settings_page ); ?>&tab=general" class="nav-tab <?php echo 'general' === $active_tab ? 'nav-tab-active' : ''; ?>">
+							<?php esc_html_e( 'General Settings', 'cope-login' ); ?>
+						</a>
+						<a href="?page=<?php echo esc_attr( $this->settings_page ); ?>&tab=security" class="nav-tab <?php echo 'security' === $active_tab ? 'nav-tab-active' : ''; ?>">
+							<?php esc_html_e( 'Security', 'cope-login' ); ?>
+						</a>
+						<a href="?page=<?php echo esc_attr( $this->settings_page ); ?>&tab=customization" class="nav-tab <?php echo 'customization' === $active_tab ? 'nav-tab-active' : ''; ?>">
+							<?php esc_html_e( 'Login Page Customization', 'cope-login' ); ?>
+						</a>
+						<a href="?page=<?php echo esc_attr( $this->settings_page ); ?>&tab=activity" class="nav-tab <?php echo 'activity' === $active_tab ? 'nav-tab-active' : ''; ?>">
+							<?php esc_html_e( 'Activity & Sessions', 'cope-login' ); ?>
+						</a>
+						<a href="?page=<?php echo esc_attr( $this->settings_page ); ?>&tab=whatsnew" class="nav-tab <?php echo 'whatsnew' === $active_tab ? 'nav-tab-active' : ''; ?>">
+							<?php esc_html_e( "What's New", 'cope-login' ); ?>
+						</a>
+					</nav>
 
 					<div class="copewp-tab-content <?php echo 'general' === $active_tab ? 'active' : ''; ?>" id="tab-general">
 						<div class="copewp-card copewp-status-card">
@@ -520,13 +528,21 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 										<input type="file" id="copewp-import-file" accept=".json,application/json" style="display:none;">
 									</div>
 								</div>
+								<nav class="copewp-section-pills" aria-label="<?php esc_attr_e( 'Customization sections', 'cope-login' ); ?>">
+									<a href="#copewp-sec-logo"><?php esc_html_e( 'Logo', 'cope-login' ); ?></a>
+									<a href="#copewp-sec-bg"><?php esc_html_e( 'Background', 'cope-login' ); ?></a>
+									<a href="#copewp-sec-form"><?php esc_html_e( 'Form & Glass', 'cope-login' ); ?></a>
+									<a href="#copewp-sec-button"><?php esc_html_e( 'Button', 'cope-login' ); ?></a>
+									<a href="#copewp-sec-typo"><?php esc_html_e( 'Typography', 'cope-login' ); ?></a>
+									<a href="#copewp-sec-text"><?php esc_html_e( 'Custom Text', 'cope-login' ); ?></a>
+								</nav>
 							</div>
 						</div>
 
 						<div class="copewp-customizer-layout">
 							<div class="copewp-customizer-controls">
 						<!-- Logo Section -->
-						<div class="copewp-card">
+						<div class="copewp-card" id="copewp-sec-logo">
 							<div class="copewp-card-header">
 								<span class="dashicons dashicons-format-image"></span>
 								<h3><?php esc_html_e( 'Logo Customization', 'cope-login' ); ?></h3>
@@ -611,7 +627,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 						</div>
 
 						<!-- Background Section -->
-						<div class="copewp-card">
+						<div class="copewp-card" id="copewp-sec-bg">
 							<div class="copewp-card-header">
 								<span class="dashicons dashicons-art"></span>
 								<h3><?php esc_html_e( 'Background Settings', 'cope-login' ); ?></h3>
@@ -683,7 +699,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 						</div>
 
 						<!-- Login Page Improvement Section -->
-						<div class="copewp-card">
+						<div class="copewp-card" id="copewp-sec-form">
 							<div class="copewp-card-header">
 								<span class="dashicons dashicons-admin-appearance"></span>
 								<h3><?php esc_html_e( 'Login Page Improvement', 'cope-login' ); ?></h3>
@@ -733,7 +749,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 						</div>
 
 						<!-- Login Button Section -->
-						<div class="copewp-card">
+						<div class="copewp-card" id="copewp-sec-button">
 							<div class="copewp-card-header">
 								<span class="dashicons dashicons-button"></span>
 								<h3><?php esc_html_e( 'Login Button', 'cope-login' ); ?></h3>
@@ -811,7 +827,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 						</div>
 
 						<!-- Typography & Inputs Section -->
-						<div class="copewp-card">
+						<div class="copewp-card" id="copewp-sec-typo">
 							<div class="copewp-card-header">
 								<span class="dashicons dashicons-editor-spellcheck"></span>
 								<h3><?php esc_html_e( 'Typography & Inputs', 'cope-login' ); ?></h3>
@@ -863,7 +879,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 						</div>
 
 						<!-- Custom Text Section -->
-						<div class="copewp-card">
+						<div class="copewp-card" id="copewp-sec-text">
 							<div class="copewp-card-header">
 								<span class="dashicons dashicons-editor-quote"></span>
 								<h3><?php esc_html_e( 'Custom Text', 'cope-login' ); ?></h3>
@@ -978,8 +994,6 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 							</div>
 						</div>
 					</div> <!-- #tab-whatsnew -->
-
-					<?php submit_button( __( 'Save Changes', 'cope-login' ), 'primary', 'submit', true ); ?>
 				</form>
 
 				<div id="copewp-confirm-modal" class="copewp-modal" role="dialog" aria-modal="true" aria-labelledby="copewp-modal-title" hidden>
