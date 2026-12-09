@@ -18,12 +18,12 @@ defined( 'ABSPATH' ) || exit;
 			<h3><?php esc_html_e( 'Active Session Management', 'cope-login' ); ?></h3>
 		</div>
 		<div class="copewp-card-body">
-			<div class="copewp-field-row-grid copewp-field-row-grid--2">
-				<div class="copewp-field-group">
-					<label><?php esc_html_e( 'Emergency Session Control', 'cope-login' ); ?></label>
-					<p class="description" style="margin: 0;"><?php esc_html_e( 'Force-log out all other active user sessions across the entire site (your current browser session stays signed in).', 'cope-login' ); ?></p>
+			<div class="copewp-setting-row">
+				<div class="copewp-setting-row__info">
+					<span class="copewp-setting-row__title"><?php esc_html_e( 'Emergency Session Control', 'cope-login' ); ?></span>
+					<p class="description"><?php esc_html_e( 'Force-log out all other active user sessions across the entire site (your current browser session stays signed in).', 'cope-login' ); ?></p>
 				</div>
-				<div class="copewp-field-group" style="justify-content: center; align-items: flex-start;">
+				<div class="copewp-setting-row__control">
 					<button type="button" id="copewp-terminate-sessions" class="button button-secondary">
 						<?php esc_html_e( 'Terminate All Other Sessions', 'cope-login' ); ?>
 					</button>

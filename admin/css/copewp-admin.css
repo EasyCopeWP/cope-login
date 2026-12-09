@@ -67,7 +67,7 @@
     background: var(--cope-card-bg);
     border: 1px solid var(--cope-border);
     border-radius: var(--cope-radius);
-    padding: 12px 18px;
+    padding: 14px 20px;
     margin-bottom: 16px;
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
 }
@@ -142,12 +142,13 @@
     margin-bottom: 20px;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 4px;
     background: var(--cope-subtle);
     padding: 4px;
     border: 1px solid var(--cope-border);
-    border-radius: 8px;
-    width: fit-content;
+    border-radius: 10px;
+    width: 100%;
     max-width: 100%;
     box-sizing: border-box;
 }
@@ -155,13 +156,18 @@
 #copewp-login-settings-wrap .nav-tab {
     margin: 0;
     padding: 8px 16px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: none;
     background: transparent;
-    border-radius: 6px;
+    border-radius: 7px;
     font-weight: 600;
     font-size: 13px;
     color: var(--cope-text-muted);
     transition: background-color 0.15s ease, color 0.15s ease;
+    box-sizing: border-box;
 }
 
 #copewp-login-settings-wrap .nav-tab:hover {
@@ -504,9 +510,20 @@
 .copewp-field-control .regular-text,
 .copewp-field-control textarea.large-text,
 .copewp-field-group select,
-.copewp-input-clean,
-#copewp-audit-filter {
+.copewp-input-clean {
     width: 100% !important;
+    max-width: 100% !important;
+    border: 1px solid var(--cope-border-strong) !important;
+    border-radius: 8px !important;
+    padding: 8px 12px !important;
+    font-size: 14px !important;
+    color: var(--cope-text-main) !important;
+    background-color: var(--cope-card-bg) !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+    box-sizing: border-box !important;
+}
+
+#copewp-audit-filter {
     max-width: 100% !important;
     border: 1px solid var(--cope-border-strong) !important;
     border-radius: 8px !important;
@@ -522,6 +539,7 @@
 .copewp-field-group select,
 .copewp-input-clean,
 #copewp-audit-filter {
+    height: 40px !important;
     min-height: 40px !important;
 }
 
@@ -540,23 +558,34 @@
 }
 
 /* Media Preview */
+.copewp-media-upload {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
 .copewp-preview-box-modern {
     background: var(--cope-bg);
     border: 1.5px dashed var(--cope-border-strong);
     border-radius: 8px;
-    padding: 18px;
-    margin-bottom: 12px;
+    padding: 10px;
+    margin-bottom: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 110px;
+    width: 152px;
+    flex: 0 0 152px;
+    height: 84px;
+    min-height: 84px;
     position: relative;
     overflow: hidden;
+    box-sizing: border-box;
 }
 
 .copewp-preview-box-modern img {
     max-width: 100%;
-    max-height: 180px;
+    max-height: 64px;
     object-fit: contain;
 }
 
@@ -568,9 +597,9 @@
 }
 
 .copewp-preview-placeholder .dashicons {
-    font-size: 40px;
-    width: 40px;
-    height: 40px;
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
 }
 
 .copewp-media-actions {
@@ -578,6 +607,7 @@
     align-items: center;
     gap: 10px;
     flex-wrap: wrap;
+    flex: 1 1 auto;
 }
 
 /* Field Grids */
@@ -654,19 +684,113 @@
     border-left: 1px solid var(--cope-border);
 }
 
-/* Switch Field */
+/* Setting Rows & Pill Toggle Switch */
+.copewp-setting-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.copewp-setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.copewp-setting-list .copewp-setting-row {
+    padding: 14px 0;
+}
+
+.copewp-setting-list .copewp-setting-row:first-child {
+    padding-top: 0;
+}
+
+.copewp-setting-list .copewp-setting-row:last-child {
+    padding-bottom: 0;
+}
+
+.copewp-setting-list .copewp-setting-row + .copewp-setting-row {
+    border-top: 1px solid var(--cope-subtle);
+}
+
+.copewp-setting-row__info {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.copewp-setting-row__title {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--cope-text-main);
+    line-height: 1.4;
+    margin: 0;
+    cursor: pointer;
+}
+
+.copewp-setting-row__info .description {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    color: var(--cope-text-faint);
+    line-height: 1.45;
+}
+
+.copewp-setting-row__control {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+}
+
 .copewp-switch-field {
     display: flex;
     align-items: center;
     gap: 10px;
-    min-height: 36px;
+    min-height: 40px;
 }
 
-.copewp-switch-field input[type="checkbox"] {
+#copewp-login-settings-wrap .copewp-switch-field input[type="checkbox"] {
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    flex: 0 0 auto;
+    width: 38px;
+    height: 22px;
+    min-width: 38px;
     margin: 0;
-    width: 18px;
-    height: 18px;
-    accent-color: var(--cope-primary);
+    padding: 0;
+    border: 1px solid var(--cope-border-strong);
+    border-radius: 999px;
+    background: var(--cope-border-strong);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+#copewp-login-settings-wrap .copewp-switch-field input[type="checkbox"]::before {
+    content: none !important;
+    display: none !important;
+}
+
+#copewp-login-settings-wrap .copewp-switch-field input[type="checkbox"]::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.22);
+    transition: transform 0.18s ease;
+}
+
+#copewp-login-settings-wrap .copewp-switch-field input[type="checkbox"]:checked {
+    background: var(--cope-primary);
+    border-color: var(--cope-primary);
+}
+
+#copewp-login-settings-wrap .copewp-switch-field input[type="checkbox"]:checked::after {
+    transform: translateX(16px);
 }
 
 .copewp-switch-field label {
@@ -676,6 +800,7 @@
     font-weight: 500 !important;
     font-size: 13px !important;
     color: var(--cope-text-main) !important;
+    cursor: pointer;
 }
 
 .mk-sec-input-row {
@@ -745,12 +870,38 @@
     text-align: center;
 }
 
-/* Color Picker Normalization */
+/* Color Picker & Button Normalization */
+#copewp-login-settings-wrap .button-secondary {
+    min-height: 36px;
+    border-radius: 7px;
+    border-color: var(--cope-border-strong);
+    color: var(--cope-text-secondary);
+    background: var(--cope-card-bg);
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 14px;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+#copewp-login-settings-wrap .button-secondary:hover {
+    border-color: var(--cope-primary);
+    color: var(--cope-primary);
+    background: var(--cope-bg);
+}
+
+#copewp-login-settings-wrap .copewp-inline-actions .button-secondary,
+#copewp-login-settings-wrap .copewp-setting-row__control .button-secondary,
+#copewp-login-settings-wrap .copewp-media-actions .button-secondary {
+    min-height: 40px;
+}
+
 #copewp-login-settings-wrap .wp-picker-container .wp-color-result.button {
-    height: 38px;
+    height: 40px;
     border-radius: 8px;
     border: 1px solid var(--cope-border-strong);
-    padding: 0 0 0 38px;
+    padding: 0 0 0 40px;
     margin: 0;
     overflow: hidden;
 }
@@ -759,7 +910,7 @@
     background: var(--cope-card-bg);
     border-left: 1px solid var(--cope-border);
     border-radius: 0;
-    line-height: 36px;
+    line-height: 38px;
     padding: 0 12px;
     font-size: 12px;
     font-weight: 600;
@@ -776,12 +927,29 @@
 }
 
 .copewp-preset-buttons,
-.copewp-json-actions,
-.copewp-inline-actions {
+.copewp-json-actions {
     display: flex;
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
+}
+
+.copewp-inline-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+}
+
+.copewp-inline-actions #copewp-audit-filter {
+    flex: 1 1 auto;
+    width: auto !important;
+    min-width: 140px;
+}
+
+.copewp-inline-actions .button {
+    flex: 0 0 auto;
+    white-space: nowrap;
 }
 
 .copewp-customizer-layout {
@@ -801,7 +969,7 @@
 
 .copewp-preview-sticky {
     position: sticky;
-    top: 108px;
+    top: 132px;
 }
 
 .copewp-live-stage {
@@ -954,6 +1122,11 @@
     border-bottom: 1px solid var(--cope-subtle);
     color: var(--cope-text-secondary);
     vertical-align: middle;
+    transition: background-color 0.12s ease;
+}
+
+.copewp-data-table tbody tr:hover td {
+    background: var(--cope-bg);
 }
 
 .copewp-data-table tr:last-child td {
@@ -1150,8 +1323,28 @@
     .button.copewp-browse-media,
     .button.copewp-remove-media,
     .copewp-presets-bar .button,
+    #copewp-login-settings-wrap .button-secondary,
     #copewp-login-settings-wrap #submit {
         min-height: 44px;
+    }
+}
+
+@media (max-width: 600px) {
+    .copewp-setting-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+    .copewp-media-upload {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .copewp-preview-box-modern {
+        width: 100%;
+        flex: 0 0 auto;
+    }
+    .copewp-inline-actions {
+        flex-wrap: wrap;
     }
 }
 

@@ -20,12 +20,14 @@ defined( 'ABSPATH' ) || exit;
 		</div>
 		<div class="copewp-card-body">
 			<div class="copewp-customizer-section">
-				<div class="copewp-field-row">
-					<div class="copewp-switch-field">
-						<input type="checkbox" id="enable_rate_limit" name="cope_login_security_options[enable_rate_limit]" value="1" <?php checked( $sec_opts['enable_rate_limit'], true ); ?>>
-						<label for="enable_rate_limit"><strong><?php esc_html_e( 'Enable Login Rate Limiting', 'cope-login' ); ?></strong></label>
+				<div class="copewp-setting-row">
+					<div class="copewp-setting-row__info">
+						<label class="copewp-setting-row__title" for="enable_rate_limit"><?php esc_html_e( 'Enable Login Rate Limiting', 'cope-login' ); ?></label>
+						<p class="description"><?php esc_html_e( 'Temporarily block IP addresses after repeated failed login attempts on your custom login URL.', 'cope-login' ); ?></p>
 					</div>
-					<p class="description"><?php esc_html_e( 'Temporarily block IP addresses after repeated failed login attempts on your custom login URL.', 'cope-login' ); ?></p>
+					<div class="copewp-setting-row__control copewp-switch-field">
+						<input type="checkbox" id="enable_rate_limit" name="cope_login_security_options[enable_rate_limit]" value="1" <?php checked( $sec_opts['enable_rate_limit'], true ); ?>>
+					</div>
 				</div>
 
 				<div class="copewp-field-row-grid">
@@ -139,45 +141,55 @@ defined( 'ABSPATH' ) || exit;
 			<h3><?php esc_html_e( 'Anti-Enumeration & Endpoint Hardening', 'cope-login' ); ?></h3>
 		</div>
 		<div class="copewp-card-body">
-			<div class="copewp-customizer-section">
-				<div class="copewp-field-row">
-					<div class="copewp-switch-field">
+			<div class="copewp-setting-list">
+				<div class="copewp-setting-row">
+					<div class="copewp-setting-row__info">
+						<label class="copewp-setting-row__title" for="generic_login_errors"><?php esc_html_e( 'Use generic login error messages', 'cope-login' ); ?></label>
+						<p class="description"><?php esc_html_e( 'Hides whether an entered username or email exists on failed logins.', 'cope-login' ); ?></p>
+					</div>
+					<div class="copewp-setting-row__control copewp-switch-field">
 						<input type="checkbox" id="generic_login_errors" name="cope_login_security_options[generic_login_errors]" value="1" <?php checked( $sec_opts['generic_login_errors'], true ); ?>>
-						<label for="generic_login_errors"><strong><?php esc_html_e( 'Use generic login error messages', 'cope-login' ); ?></strong></label>
 					</div>
-					<p class="description"><?php esc_html_e( 'Hides whether an entered username or email exists on failed logins.', 'cope-login' ); ?></p>
 				</div>
 
-				<div class="copewp-field-row">
-					<div class="copewp-switch-field">
+				<div class="copewp-setting-row">
+					<div class="copewp-setting-row__info">
+						<label class="copewp-setting-row__title" for="block_author_enum"><?php esc_html_e( 'Block ?author=N username enumeration', 'cope-login' ); ?></label>
+						<p class="description"><?php esc_html_e( 'Redirects public ?author=1 scans to the homepage so author slugs are not exposed.', 'cope-login' ); ?></p>
+					</div>
+					<div class="copewp-setting-row__control copewp-switch-field">
 						<input type="checkbox" id="block_author_enum" name="cope_login_security_options[block_author_enum]" value="1" <?php checked( $sec_opts['block_author_enum'], true ); ?>>
-						<label for="block_author_enum"><strong><?php esc_html_e( 'Block ?author=N username enumeration', 'cope-login' ); ?></strong></label>
 					</div>
-					<p class="description"><?php esc_html_e( 'Redirects public ?author=1 scans to the homepage so author slugs are not exposed.', 'cope-login' ); ?></p>
 				</div>
 
-				<div class="copewp-field-row">
-					<div class="copewp-switch-field">
+				<div class="copewp-setting-row">
+					<div class="copewp-setting-row__info">
+						<label class="copewp-setting-row__title" for="block_rest_users"><?php esc_html_e( 'Restrict unauthenticated REST /wp/v2/users endpoint', 'cope-login' ); ?></label>
+						<p class="description"><?php esc_html_e( 'Prevents anonymous visitors from listing usernames via the REST API while keeping logged-in admin/editor requests working.', 'cope-login' ); ?></p>
+					</div>
+					<div class="copewp-setting-row__control copewp-switch-field">
 						<input type="checkbox" id="block_rest_users" name="cope_login_security_options[block_rest_users]" value="1" <?php checked( $sec_opts['block_rest_users'], true ); ?>>
-						<label for="block_rest_users"><strong><?php esc_html_e( 'Restrict unauthenticated REST /wp/v2/users endpoint', 'cope-login' ); ?></strong></label>
 					</div>
-					<p class="description"><?php esc_html_e( 'Prevents anonymous visitors from listing usernames via the REST API while keeping logged-in admin/editor requests working.', 'cope-login' ); ?></p>
 				</div>
 
-				<div class="copewp-field-row">
-					<div class="copewp-switch-field">
+				<div class="copewp-setting-row">
+					<div class="copewp-setting-row__info">
+						<label class="copewp-setting-row__title" for="disable_xmlrpc_auth"><?php esc_html_e( 'Disable XML-RPC authentication & multicall brute-force', 'cope-login' ); ?></label>
+						<p class="description"><?php esc_html_e( 'Blocks bots from bypassing your custom login URL via xmlrpc.php (disable only if you do not rely on Jetpack or legacy XML-RPC clients).', 'cope-login' ); ?></p>
+					</div>
+					<div class="copewp-setting-row__control copewp-switch-field">
 						<input type="checkbox" id="disable_xmlrpc_auth" name="cope_login_security_options[disable_xmlrpc_auth]" value="1" <?php checked( $sec_opts['disable_xmlrpc_auth'], true ); ?>>
-						<label for="disable_xmlrpc_auth"><strong><?php esc_html_e( 'Disable XML-RPC authentication & multicall brute-force', 'cope-login' ); ?></strong></label>
 					</div>
-					<p class="description"><?php esc_html_e( 'Blocks bots from bypassing your custom login URL via xmlrpc.php (disable only if you do not rely on Jetpack or legacy XML-RPC clients).', 'cope-login' ); ?></p>
 				</div>
 
-				<div class="copewp-field-row">
-					<div class="copewp-switch-field">
-						<input type="checkbox" id="disable_app_passwords" name="cope_login_security_options[disable_app_passwords]" value="1" <?php checked( $sec_opts['disable_app_passwords'], true ); ?>>
-						<label for="disable_app_passwords"><strong><?php esc_html_e( 'Disable WordPress Application Passwords', 'cope-login' ); ?></strong></label>
+				<div class="copewp-setting-row">
+					<div class="copewp-setting-row__info">
+						<label class="copewp-setting-row__title" for="disable_app_passwords"><?php esc_html_e( 'Disable WordPress Application Passwords', 'cope-login' ); ?></label>
+						<p class="description"><?php esc_html_e( 'Turns off Application Passwords if external REST API integrations are not used.', 'cope-login' ); ?></p>
 					</div>
-					<p class="description"><?php esc_html_e( 'Turns off Application Passwords if external REST API integrations are not used.', 'cope-login' ); ?></p>
+					<div class="copewp-setting-row__control copewp-switch-field">
+						<input type="checkbox" id="disable_app_passwords" name="cope_login_security_options[disable_app_passwords]" value="1" <?php checked( $sec_opts['disable_app_passwords'], true ); ?>>
+					</div>
 				</div>
 			</div>
 		</div>
@@ -191,20 +203,26 @@ defined( 'ABSPATH' ) || exit;
 		</div>
 		<div class="copewp-card-body">
 			<div class="copewp-customizer-section">
-				<div class="copewp-field-row">
-					<div class="copewp-switch-field">
-						<input type="checkbox" id="enable_honeypot" name="cope_login_security_options[enable_honeypot]" value="1" <?php checked( $sec_opts['enable_honeypot'], true ); ?>>
-						<label for="enable_honeypot"><strong><?php esc_html_e( 'Enable Hidden Honeypot Field', 'cope-login' ); ?></strong></label>
+				<div class="copewp-setting-list">
+					<div class="copewp-setting-row">
+						<div class="copewp-setting-row__info">
+							<label class="copewp-setting-row__title" for="enable_honeypot"><?php esc_html_e( 'Enable Hidden Honeypot Field', 'cope-login' ); ?></label>
+							<p class="description"><?php esc_html_e( 'Zero-config hidden trap field on Login, Lost Password, and Registration forms to reject naive auto-fill bots.', 'cope-login' ); ?></p>
+						</div>
+						<div class="copewp-setting-row__control copewp-switch-field">
+							<input type="checkbox" id="enable_honeypot" name="cope_login_security_options[enable_honeypot]" value="1" <?php checked( $sec_opts['enable_honeypot'], true ); ?>>
+						</div>
 					</div>
-					<p class="description"><?php esc_html_e( 'Zero-config hidden trap field on Login, Lost Password, and Registration forms to reject naive auto-fill bots.', 'cope-login' ); ?></p>
-				</div>
 
-				<div class="copewp-field-row">
-					<div class="copewp-switch-field">
-						<input type="checkbox" id="enable_turnstile" name="cope_login_security_options[enable_turnstile]" value="1" <?php checked( $sec_opts['enable_turnstile'], true ); ?>>
-						<label for="enable_turnstile"><strong><?php esc_html_e( 'Enable Cloudflare Turnstile Verification', 'cope-login' ); ?></strong></label>
+					<div class="copewp-setting-row">
+						<div class="copewp-setting-row__info">
+							<label class="copewp-setting-row__title" for="enable_turnstile"><?php esc_html_e( 'Enable Cloudflare Turnstile Verification', 'cope-login' ); ?></label>
+							<p class="description"><?php esc_html_e( 'Requires both Site Key and Secret Key below before enforcing checks.', 'cope-login' ); ?></p>
+						</div>
+						<div class="copewp-setting-row__control copewp-switch-field">
+							<input type="checkbox" id="enable_turnstile" name="cope_login_security_options[enable_turnstile]" value="1" <?php checked( $sec_opts['enable_turnstile'], true ); ?>>
+						</div>
 					</div>
-					<p class="description"><?php esc_html_e( 'Requires both Site Key and Secret Key below before enforcing checks.', 'cope-login' ); ?></p>
 				</div>
 
 				<div class="copewp-field-row-grid">
@@ -237,19 +255,24 @@ defined( 'ABSPATH' ) || exit;
 		</div>
 		<div class="copewp-card-body">
 			<div class="copewp-customizer-section">
-				<div class="copewp-field-row-grid copewp-field-row-grid--2">
-					<div class="copewp-field-group">
-						<label><?php esc_html_e( 'Smart Admin Bookmark Cookie', 'cope-login' ); ?></label>
-						<div class="copewp-switch-field">
+				<div class="copewp-setting-list">
+					<div class="copewp-setting-row">
+						<div class="copewp-setting-row__info">
+							<label class="copewp-setting-row__title" for="smart_bookmark_cookie"><?php esc_html_e( 'Smart Admin Bookmark Cookie', 'cope-login' ); ?></label>
+							<p class="description"><?php esc_html_e( 'Send previously logged-in browsers hitting /wp-admin/ to your custom login URL.', 'cope-login' ); ?></p>
+						</div>
+						<div class="copewp-setting-row__control copewp-switch-field">
 							<input type="checkbox" id="smart_bookmark_cookie" name="cope_login_security_options[smart_bookmark_cookie]" value="1" <?php checked( $sec_opts['smart_bookmark_cookie'], true ); ?>>
-							<label for="smart_bookmark_cookie"><?php esc_html_e( 'Send previously logged-in browsers hitting /wp-admin/ to your login URL', 'cope-login' ); ?></label>
 						</div>
 					</div>
-					<div class="copewp-field-group">
-						<label><?php esc_html_e( 'Redirect Priority', 'cope-login' ); ?></label>
-						<div class="copewp-switch-field">
+
+					<div class="copewp-setting-row">
+						<div class="copewp-setting-row__info">
+							<label class="copewp-setting-row__title" for="override_redirect_to"><?php esc_html_e( 'Override Redirect Priority', 'cope-login' ); ?></label>
+							<p class="description"><?php esc_html_e( 'Enforce role-based redirects even when an explicit redirect_to query parameter is present.', 'cope-login' ); ?></p>
+						</div>
+						<div class="copewp-setting-row__control copewp-switch-field">
 							<input type="checkbox" id="override_redirect_to" name="cope_login_security_options[override_redirect_to]" value="1" <?php checked( $sec_opts['override_redirect_to'], true ); ?>>
-							<label for="override_redirect_to"><?php esc_html_e( 'Override explicit redirect_to query parameters', 'cope-login' ); ?></label>
 						</div>
 					</div>
 				</div>
