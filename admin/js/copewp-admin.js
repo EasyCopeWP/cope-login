@@ -4,7 +4,7 @@ class CopeLoginSlugHandler {
 		this.preview = document.getElementById('copewp-login-url-preview');
 		this.error = document.getElementById('copewp-slug-error');
 		this.saveBtn = document.querySelector('#copewp-login-settings-wrap form.copewp-settings-form input[type="submit"]');
-		this.home = this.preview?.getAttribute('data-home') || '';
+		this.home = this.preview ? (this.preview.getAttribute('data-home') || '') : '';
 		this.debounceTimer = null;
 
 		this.init();
@@ -327,12 +327,22 @@ document.addEventListener('DOMContentLoaded', () => {
 	if (useGradient) {
 		const toggleGrad = () => {
 			document.querySelectorAll('.copewp-gradient-field').forEach(el => {
-				el.style.display = useGradient.checked ? 'block' : 'none';
+				el.style.display = useGradient.checked ? 'grid' : 'none';
 			});
 		};
 		useGradient.addEventListener('change', toggleGrad);
 		toggleGrad();
 	}
+
+	// Range slider live output bindings
+	document.querySelectorAll('.copewp-range-group input[type="range"]').forEach(range => {
+		range.addEventListener('input', function () {
+			const unit = this.getAttribute('data-unit') || '';
+			if (this.nextElementSibling) {
+				this.nextElementSibling.value = this.value + unit;
+			}
+		});
+	});
 
 	// Initialize Save Handler
 	new CopeLoginSaveHandler();

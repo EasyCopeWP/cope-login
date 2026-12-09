@@ -106,8 +106,8 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 			wp_enqueue_media();
 			wp_enqueue_style( 'wp-color-picker' );
 
-			// Enqueue Google Fonts for modern typography
-			wp_enqueue_style( 'copewp-google-fonts', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap', array(), null );
+			// Enqueue Google Fonts for modern typography.
+			wp_enqueue_style( 'copewp-google-fonts', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap', array(), '1.2.1' );
 
 			$css_path = plugin_dir_path( __DIR__ ) . 'admin/css/copewp-admin.css';
 			$js_path  = plugin_dir_path( __DIR__ ) . 'admin/js/copewp-admin.js';
@@ -312,7 +312,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 					</a>
 				</nav>
 
-				<form method="post" action="options.php?tab=<?php echo esc_attr( $active_tab ); ?>" autocomplete="off" class="copewp-settings-form">
+				<form method="post" action="<?php echo esc_url( add_query_arg( 'tab', $active_tab, admin_url( 'options.php' ) ) ); ?>" autocomplete="off" class="copewp-settings-form">
 					<?php settings_fields( 'copewp_page_settings_group' ); ?>
 					<input type="hidden" name="active_tab" id="copewp_active_tab" value="<?php echo esc_attr( $active_tab ); ?>">
 
@@ -346,6 +346,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 											<strong><?php esc_html_e( 'Settings Saved!', 'cope-login' ); ?></strong>
 											<?php
 											printf(
+												/* translators: %s: Active custom login URL. */
 												esc_html__( 'Your new login page is: %s', 'cope-login' ),
 												'<code>' . esc_html( $login_url ) . '</code>'
 											);
@@ -365,62 +366,65 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 								<h3><?php esc_html_e( 'URL Configuration', 'cope-login' ); ?></h3>
 							</div>
 							<div class="copewp-card-body">
+								<div class="copewp-customizer-section">
+									<div class="copewp-field-row">
+										<div class="copewp-field-label">
+											<label for="<?php echo esc_attr( $this->slug_option ); ?>">
+												<?php esc_html_e( 'Login URL', 'cope-login' ); ?>
+											</label>
+											<p class="description">
+												<?php esc_html_e( 'Choose a unique slug for your WordPress login screen.', 'cope-login' ); ?>
+											</p>
+										</div>
+										<div class="copewp-field-control">
+											<div class="mk-sec-input-group">
+												<span class="mk-sec-input-group__prefix"><?php echo esc_html( $home_url ); ?></span>
+												<input
+													type="text"
+													id="<?php echo esc_attr( $this->slug_option ); ?>"
+													name="<?php echo esc_attr( $this->slug_option ); ?>"
+													value="<?php echo esc_attr( $login_slug ); ?>"
+													class="regular-text"
+													maxlength="64"
+													placeholder="<?php esc_attr_e( 'your-login', 'cope-login' ); ?>"
+													autocomplete="off"
+												/>
+												<span class="mk-sec-input-group__suffix">/</span>
+											</div>
+											<p class="description" id="copewp-login-url-preview" data-home="<?php echo esc_attr( $home_url ); ?>">
+												<?php echo esc_html( $home_url . $login_slug . '/' ); ?>
+											</p>
+											<p class="copewp-url-error" id="copewp-slug-error" style="display:none;"></p>
+										</div>
+									</div>
 
-						<table class="form-table">
-							<tr>
-								<th scope="row">
-									<label for="<?php echo esc_attr( $this->slug_option ); ?>">
-										<?php esc_html_e( 'Login URL', 'cope-login' ); ?>
-									</label>
-								</th>
-								<td>
-									<div class="mk-sec-input-group">
-										<span class="mk-sec-input-group__prefix"><?php echo esc_html( $home_url ); ?></span>
-										<input
-											type="text"
-											id="<?php echo esc_attr( $this->slug_option ); ?>"
-											name="<?php echo esc_attr( $this->slug_option ); ?>"
-											value="<?php echo esc_attr( $login_slug ); ?>"
-											class="regular-text"
-											maxlength="64"
-											placeholder="<?php esc_attr_e( 'your-login', 'cope-login' ); ?>"
-											autocomplete="off"
-										/>
-										<span class="mk-sec-input-group__suffix">/</span>
+									<div class="copewp-field-row">
+										<div class="copewp-field-label">
+											<label for="<?php echo esc_attr( $this->redirect_option ); ?>">
+												<?php esc_html_e( 'Redirect URL', 'cope-login' ); ?>
+											</label>
+											<p class="description">
+												<?php esc_html_e( 'If someone visits wp-login.php or wp-admin while logged out, they will be redirected here. Leave empty to redirect to the homepage.', 'cope-login' ); ?>
+											</p>
+										</div>
+										<div class="copewp-field-control">
+											<div class="mk-sec-input-group">
+												<span class="mk-sec-input-group__prefix"><?php echo esc_html( $home_url ); ?></span>
+												<input
+													type="text"
+													id="<?php echo esc_attr( $this->redirect_option ); ?>"
+													name="<?php echo esc_attr( $this->redirect_option ); ?>"
+													value="<?php echo esc_attr( $redirect_slug ); ?>"
+													class="regular-text"
+													maxlength="64"
+													placeholder="<?php esc_attr_e( 'redirect-url', 'cope-login' ); ?>"
+													autocomplete="off"
+												/>
+												<span class="mk-sec-input-group__suffix">/</span>
+											</div>
+										</div>
 									</div>
-									<p class="description" id="copewp-login-url-preview" data-home="<?php echo esc_attr( $home_url ); ?>">
-										<?php echo esc_html( $home_url . $login_slug . '/' ); ?>
-									</p>
-									<p class="copewp-url-error" id="copewp-slug-error" style="display:none;"></p>
-								</td>
-							</tr>
-							<tr>
-								<th scope="row">
-									<label for="<?php echo esc_attr( $this->redirect_option ); ?>">
-										<?php esc_html_e( 'Redirect URL', 'cope-login' ); ?>
-									</label>
-								</th>
-								<td>
-									<div class="mk-sec-input-group">
-										<span class="mk-sec-input-group__prefix"><?php echo esc_html( $home_url ); ?></span>
-										<input
-											type="text"
-											id="<?php echo esc_attr( $this->redirect_option ); ?>"
-											name="<?php echo esc_attr( $this->redirect_option ); ?>"
-											value="<?php echo esc_attr( $redirect_slug ); ?>"
-											class="regular-text"
-											maxlength="64"
-											placeholder="<?php esc_attr_e( 'redirect-url', 'cope-login' ); ?>"
-											autocomplete="off"
-										/>
-										<span class="mk-sec-input-group__suffix">/</span>
-									</div>
-									<p class="description">
-										<?php esc_html_e( 'If someone visits wp-login.php, they will be redirected here. Leave empty to redirect to the homepage.', 'cope-login' ); ?>
-									</p>
-								</td>
-							</tr>
-						</table>
+								</div>
 							</div>
 						</div>
 					</div><!-- #tab-general -->
@@ -451,7 +455,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 												<input type="hidden" name="cope_login_options[logo_url]" id="cope_logo_url" value="<?php echo esc_url( $options['logo_url'] ); ?>">
 												<div id="cope_logo_preview" class="copewp-preview-box-modern">
 													<?php if ( $options['logo_url'] ) : ?>
-														<img src="<?php echo esc_url( $options['logo_url'] ); ?>">
+														<img src="<?php echo esc_url( $options['logo_url'] ); ?>" alt="">
 													<?php else : ?>
 														<div class="copewp-preview-placeholder">
 															<span class="dashicons dashicons-format-image"></span>
@@ -525,7 +529,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 							</div>
 							<div class="copewp-card-body">
 								<div class="copewp-customizer-section">
-									<div class="copewp-field-row-grid">
+									<div class="copewp-field-row-grid copewp-field-row-grid--2">
 										<div class="copewp-field-group">
 											<label><?php esc_html_e( 'Background Color', 'cope-login' ); ?></label>
 											<input type="text" name="cope_login_options[bg_color]" value="<?php echo esc_attr( $options['bg_color'] ); ?>" class="copewp-color-picker">
@@ -539,7 +543,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 										</div>
 									</div>
 
-									<div class="copewp-field-row-grid copewp-gradient-field" <?php echo ! $options['bg_use_gradient'] ? 'style="display:none;"' : ''; ?>>
+									<div class="copewp-field-row-grid copewp-field-row-grid--2 copewp-gradient-field" <?php echo ! $options['bg_use_gradient'] ? 'style="display:none;"' : ''; ?>>
 										<div class="copewp-field-group">
 											<label><?php esc_html_e( 'Gradient Color 2', 'cope-login' ); ?></label>
 											<input type="text" name="cope_login_options[bg_color_2]" value="<?php echo esc_attr( $options['bg_color_2'] ); ?>" class="copewp-color-picker">
@@ -567,7 +571,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 												<input type="hidden" name="cope_login_options[bg_image_url]" id="cope_bg_image_url" value="<?php echo esc_url( $options['bg_image_url'] ); ?>">
 												<div id="cope_bg_image_preview" class="copewp-preview-box-modern">
 													<?php if ( $options['bg_image_url'] ) : ?>
-														<img src="<?php echo esc_url( $options['bg_image_url'] ); ?>">
+														<img src="<?php echo esc_url( $options['bg_image_url'] ); ?>" alt="">
 													<?php else : ?>
 														<div class="copewp-preview-placeholder">
 															<span class="dashicons dashicons-format-image"></span>
@@ -616,22 +620,22 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 										<div class="copewp-field-group">
 											<label><?php esc_html_e( 'Form Opacity', 'cope-login' ); ?></label>
 											<div class="copewp-range-group">
-												<input type="range" name="cope_login_options[form_opacity]" min="0" max="100" value="<?php echo esc_attr( $options['form_opacity'] ); ?>" oninput="this.nextElementSibling.value = this.value + '%'">
-												<output><?php echo esc_attr( $options['form_opacity'] ); ?>%</output>
+												<input type="range" name="cope_login_options[form_opacity]" min="0" max="100" value="<?php echo esc_attr( $options['form_opacity'] ); ?>" data-unit="%">
+												<output><?php echo esc_html( $options['form_opacity'] ); ?>%</output>
 											</div>
 										</div>
 										<div class="copewp-field-group">
 											<label><?php esc_html_e( 'Glass Blur', 'cope-login' ); ?></label>
 											<div class="copewp-range-group">
-												<input type="range" name="cope_login_options[form_blur]" min="0" max="20" value="<?php echo esc_attr( $options['form_blur'] ); ?>" oninput="this.nextElementSibling.value = this.value + 'px'">
-												<output><?php echo esc_attr( $options['form_blur'] ); ?>px</output>
+												<input type="range" name="cope_login_options[form_blur]" min="0" max="20" value="<?php echo esc_attr( $options['form_blur'] ); ?>" data-unit="px">
+												<output><?php echo esc_html( $options['form_blur'] ); ?>px</output>
 											</div>
 										</div>
 										<div class="copewp-field-group">
 											<label><?php esc_html_e( 'Form Width', 'cope-login' ); ?></label>
 											<div class="copewp-range-group">
-												<input type="range" name="cope_login_options[form_width]" min="250" max="600" step="10" value="<?php echo esc_attr( $options['form_width'] ); ?>" oninput="this.nextElementSibling.value = this.value + 'px'">
-												<output><?php echo esc_attr( $options['form_width'] ); ?>px</output>
+												<input type="range" name="cope_login_options[form_width]" min="250" max="600" step="10" value="<?php echo esc_attr( $options['form_width'] ); ?>" data-unit="px">
+												<output><?php echo esc_html( $options['form_width'] ); ?>px</output>
 											</div>
 										</div>
 									</div>
@@ -803,44 +807,44 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 						<div class="copewp-card copewp-card-features">
 							<div class="copewp-card-header">
 								<span class="dashicons dashicons-star-filled"></span>
-								<h3><?php esc_html_e( 'What\'s New in v1.2.0', 'cope-login' ); ?></h3>
+								<h3><?php esc_html_e( "What's New in v1.2.1", 'cope-login' ); ?></h3>
 							</div>
 							<div class="copewp-card-body">
-								<p><?php esc_html_e( 'We have completely overhauled the Cope Login experience to provide a professional and premium feel for your WordPress site.', 'cope-login' ); ?></p>
-								
+								<p><?php esc_html_e( 'Version 1.2.1 strengthens WordPress core compatibility through WordPress 7.2, fixes customizer and AJAX edge cases, and upgrades the custom login flow.', 'cope-login' ); ?></p>
+
 								<ul class="copewp-features-list">
 									<li>
-										<span class="dashicons dashicons-admin-appearance"></span>
-										<strong><?php esc_html_e( 'Premium UI Overhaul:', 'cope-login' ); ?></strong>
-										<?php esc_html_e( 'A complete redesign with a modern, card-based interface, consistent typography (Inter), and improved visual hierarchy.', 'cope-login' ); ?>
+										<span class="dashicons dashicons-lock"></span>
+										<strong><?php esc_html_e( 'Full WordPress Core Login Flow:', 'cope-login' ); ?></strong>
+										<?php esc_html_e( 'Custom login URLs now delegate directly to WordPress core login handling so Lost Password, Registration, Password Reset, Logout, password visibility toggles, and 2FA/security plugins work natively.', 'cope-login' ); ?>
 									</li>
 									<li>
-										<span class="dashicons dashicons-update-alt"></span>
-										<strong><?php esc_html_e( 'Fast AJAX Saving:', 'cope-login' ); ?></strong>
-										<?php esc_html_e( 'Settings now save instantly using AJAX technology. No more page reloads, providing a smooth and uninterrupted workflow.', 'cope-login' ); ?>
+										<span class="dashicons dashicons-yes-alt"></span>
+										<strong><?php esc_html_e( 'WordPress 7.2 & PHP 8.5 Tested:', 'cope-login' ); ?></strong>
+										<?php esc_html_e( 'Verified against WordPress 7.2 and PHP 7.2–8.5 with updated coding standards, proper style/font enqueuing, and complete option cleanup on uninstall.', 'cope-login' ); ?>
 									</li>
 									<li>
 										<span class="dashicons dashicons-admin-links"></span>
-										<strong><?php esc_html_e( 'New Tech Badge & URL Validation:', 'cope-login' ); ?></strong>
-										<?php esc_html_e( 'A stylish status badge for your active login URL, featuring one-click copy and real-time slug verification.', 'cope-login' ); ?>
+										<strong><?php esc_html_e( 'Smarter Redirect & Slug Safety:', 'cope-login' ); ?></strong>
+										<?php esc_html_e( 'Fixes the fresh-activation redirect slug bug, prevents redirect loops to wp-admin or your login URL, and surfaces slug/redirect validation errors during AJAX saves.', 'cope-login' ); ?>
 									</li>
 									<li>
 										<span class="dashicons dashicons-art"></span>
-										<strong><?php esc_html_e( 'Advanced Customization:', 'cope-login' ); ?></strong>
-										<?php esc_html_e( 'Refined controls for background images, gradients, login form opacity, glassmorphism, and button styling.', 'cope-login' ); ?>
-									</li>
-									<li>
-										<span class="dashicons dashicons-shield"></span>
-										<strong><?php esc_html_e( 'Optimized Performance:', 'cope-login' ); ?></strong>
-										<?php esc_html_e( 'Plugin assets are now strictly scoped to the settings page, ensuring zero impact on the rest of your site performance.', 'cope-login' ); ?>
+										<strong><?php esc_html_e( 'Polished Customizer & Uploaders:', 'cope-login' ); ?></strong>
+										<?php esc_html_e( 'Isolates Logo and Background Image media uploaders, updates the Active Login URL badge instantly on save, and refines compact unit inputs.', 'cope-login' ); ?>
 									</li>
 								</ul>
-								
-								<div class="copewp-alert notice-info" style="margin-top: 24px;">
+
+								<div class="copewp-whatsnew-prev">
+									<strong><?php esc_html_e( 'Earlier in v1.2.0:', 'cope-login' ); ?></strong>
+									<?php esc_html_e( 'Introduced the modern card-based settings UI, instant AJAX saving, Active Login URL badge with one-click copy, glassmorphism blur, and strictly scoped admin assets.', 'cope-login' ); ?>
+								</div>
+
+								<div class="copewp-alert notice-info">
 									<div class="copewp-alert-icon"><span class="dashicons dashicons-info"></span></div>
 									<div class="copewp-alert-content">
 										<strong><?php esc_html_e( 'Pro Tip:', 'cope-login' ); ?></strong>
-										<?php esc_html_e( 'Check the Customization tab to try out the new Glassmorphism blur effects on your login form.', 'cope-login' ); ?>
+										<?php esc_html_e( 'Try the Login Page Customization tab to add glassmorphism blur, custom Google Fonts, and branded logo styling—and always bookmark your custom login URL.', 'cope-login' ); ?>
 									</div>
 								</div>
 							</div>
@@ -850,37 +854,8 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 					<?php submit_button( __( 'Save Changes', 'cope-login' ), 'primary', 'submit', true, array( 'style' => 'margin-top: 24px;' ) ); ?>
 				</form>
 			</div>
-			<style>
-				.copewp-tab-content { display: none; }
-				.copewp-tab-content.active { display: block; }
-				.copewp-preview-box img { max-width: 100%; height: auto; border: 1px solid #ccd0d4; padding: 5px; background: #fff; margin-bottom: 10px; }
-				.copewp-media-upload .hidden { display: none; }
-			</style>
 			<?php
 		}
-
-		/**
-		 * Output the section description for the settings.
-		 *
-		 * @return void
-		 */
-		public function section_description() {
-			echo '<p>' . esc_html__( 'Customize your login page and where users are redirected if they try to access the default login page.', 'cope-login' ) . '</p>';
-		}
-
-		/**
-		 * Placeholder for the login slug field callback.
-		 *
-		 * @return void
-		 */
-		public function slug_field() {}
-
-		/**
-		 * Placeholder for the redirect URL field callback.
-		 *
-		 * @return void
-		 */
-		public function redirect_field() {}
 
 		/**
 		 * Sanitize the login slug before saving.
@@ -1018,14 +993,14 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 		 */
 		public function copewp_save_settings() {
 			if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'copewp_save_settings' ) ) {
-				wp_send_json_error( array( 'message' => 'Invalid nonce' ), 403 );
+				wp_send_json_error( array( 'message' => __( 'Invalid security token. Please refresh and try again.', 'cope-login' ) ), 403 );
 			}
 
 			if (
 				( is_multisite() && ! is_super_admin() ) ||
 				( ! is_multisite() && ! current_user_can( 'manage_options' ) )
 			) {
-				wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
+				wp_send_json_error( array( 'message' => __( 'You are not authorized to change these settings.', 'cope-login' ) ), 403 );
 			}
 
 			$raw_slug     = isset( $_POST[ $this->slug_option ] ) ? wp_unslash( $_POST[ $this->slug_option ] ) : 'login';

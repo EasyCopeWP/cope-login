@@ -232,6 +232,9 @@
     border: 1px solid var(--cope-border);
     box-shadow: 0 1px 2px rgba(0,0,0,0.03);
     width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-wrap: wrap;
 }
 
 .mk-sec-url-badge-value code {
@@ -242,6 +245,7 @@
     font-weight: 600 !important;
     color: var(--cope-primary) !important;
     font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace !important;
+    word-break: break-all;
 }
 
 .mk-sec-url-copy-btn {
@@ -292,6 +296,13 @@
     color: #065f46;
 }
 
+.copewp-alert.notice-info {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #1e40af;
+    margin-top: 24px;
+}
+
 .copewp-alert-icon .dashicons {
     font-size: 20px;
 }
@@ -307,48 +318,23 @@
     color: var(--cope-danger);
 }
 
-/* Media Upload Box */
-.copewp-preview-box img {
-    border-radius: 8px;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-    border: 1px solid var(--cope-border);
-    max-height: 120px;
-    width: auto;
-}
-
 /* Custom Settings Controls */
 .button.copewp-browse-media,
 .button.copewp-remove-media {
-    border-radius: 6px;
+    border-radius: 8px;
     font-weight: 600;
-}
-
-.copewp-color-picker + .wp-picker-container .wp-color-result {
-    border-radius: 6px;
-    height: 30px;
-}
-
-/* Range Inputs */
-.copewp-range-group {
-    display: flex;
+    height: 36px;
+    padding: 0 16px;
+    display: inline-flex;
     align-items: center;
-    gap: 15px;
-    max-width: 400px;
+    justify-content: center;
 }
 
-.copewp-range-group input[type="range"] {
-    flex: 1;
-    accent-color: var(--cope-primary);
-}
-
-.copewp-range-group output {
-    font-weight: 700;
-    color: var(--cope-primary);
-    min-width: 45px;
-    background: #eef2ff;
-    padding: 2px 8px;
-    border-radius: 6px;
-    text-align: center;
+.copewp-url-error {
+    color: var(--cope-danger);
+    font-size: 13px;
+    font-weight: 500;
+    margin: 4px 0 0;
 }
 
 /* Primary Changes Switch */
@@ -464,9 +450,39 @@
     margin: 0;
 }
 
-.copewp-field-control .regular-text {
+.copewp-field-control .regular-text,
+.copewp-field-control textarea.large-text,
+.copewp-field-group select {
     width: 100% !important;
     max-width: 100% !important;
+    border: 1.5px solid var(--cope-border) !important;
+    border-radius: 8px !important;
+    padding: 8px 12px !important;
+    font-size: 14px !important;
+    color: var(--cope-text-main) !important;
+    background-color: #ffffff !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+    transition: border-color 0.2s, box-shadow 0.2s !important;
+    box-sizing: border-box !important;
+}
+
+.copewp-field-control .regular-text,
+.copewp-field-group select {
+    min-height: 40px !important;
+}
+
+.copewp-field-control .regular-text:focus,
+.copewp-field-control textarea.large-text:focus,
+.copewp-field-group select:focus {
+    border-color: var(--cope-primary) !important;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12) !important;
+    outline: none !important;
+}
+
+.copewp-field-row .description {
+    font-size: 12px;
+    color: var(--cope-text-muted);
+    margin: 4px 0 0;
 }
 
 /* Media Upload Modern */
@@ -520,6 +536,10 @@
     border: 1px solid var(--cope-border);
 }
 
+.copewp-field-row-grid--2 {
+    grid-template-columns: repeat(2, 1fr);
+}
+
 .copewp-field-group {
     display: flex;
     flex-direction: column;
@@ -537,7 +557,7 @@
 /* Compact Input Groups */
 .mk-sec-input-group-compact {
     display: flex;
-    align-items: center;
+    align-items: stretch;
     background: white;
     border: 1px solid var(--cope-border);
     border-radius: 8px;
@@ -553,10 +573,13 @@
 .mk-sec-input-group-compact input {
     border: none !important;
     padding: 8px 12px !important;
-    width: 70% !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
     margin: 0 !important;
     box-shadow: none !important;
     font-size: 14px !important;
+    background: transparent !important;
 }
 
 .mk-sec-input-group-compact .mk-sec-input-group__suffix {
@@ -565,9 +588,10 @@
     font-size: 12px;
     color: var(--cope-text-muted);
     font-weight: 600;
-    height: 100%;
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
+    border-left: 1px solid var(--cope-border);
 }
 
 /* Switch Field Styling */
@@ -616,35 +640,54 @@
 .copewp-range-group {
     display: flex;
     align-items: center;
-    gap: 15px;
-    background: #f8fafc;
-    padding: 8px 16px;
+    gap: 12px;
+    background: #ffffff;
+    padding: 8px 12px;
     border-radius: 8px;
     border: 1px solid var(--cope-border);
-    width: fit-content;
+    width: 100%;
+    min-height: 40px;
+    box-sizing: border-box;
 }
 
-.copewp-range-group output {
-    font-weight: 700;
-    color: var(--cope-primary);
-    min-width: 45px;
-    text-align: right;
-}
-
-input[type="range"] {
+.copewp-range-group input[type="range"] {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
     cursor: pointer;
     accent-color: var(--cope-primary);
 }
 
-.wp-picker-container .wp-color-result.button {
-    height: 36px;
+.copewp-range-group output {
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--cope-primary);
+    min-width: 48px;
+    background: #eef2ff;
+    padding: 2px 8px;
     border-radius: 6px;
-    border: 1px solid var(--cope-border);
-    padding: 0 10px 0 40px;
+    text-align: center;
 }
 
-.wp-picker-container .wp-color-result::after {
-    border-radius: 0 5px 5px 0;
+#copewp-login-settings-wrap .wp-picker-container .wp-color-result.button {
+    height: 38px;
+    border-radius: 8px;
+    border: 1px solid var(--cope-border);
+    padding: 0 0 0 38px;
+    margin: 0;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+#copewp-login-settings-wrap .wp-picker-container .wp-color-result-text {
+    background: #ffffff;
+    border-left: 1px solid var(--cope-border);
+    border-radius: 0;
+    line-height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--cope-text-main);
 }
 
 /* Responsive Features */
@@ -656,17 +699,17 @@ input[type="range"] {
 
 /* Responsive */
 @media (max-width: 782px) {
-    #copewp-login-settings-wrap .form-table th {
-        width: 100%;
-        padding-bottom: 5px;
+    .copewp-field-row-grid,
+    .copewp-field-row-grid--2 {
+        grid-template-columns: 1fr;
+    }
+    .mk-sec-input-row {
+        flex-direction: column;
     }
     .mk-sec-url-box {
         flex-direction: column;
         align-items: flex-start;
         gap: 15px;
-    }
-    .mk-sec-url-box__btn {
-        width: 100%;
     }
 }
 
@@ -700,4 +743,29 @@ input[type="range"] {
 
 .copewp-toast-error .dashicons {
     color: #ef4444;
+}
+
+/* Tab visibility and media preview helpers */
+.copewp-tab-content {
+    display: none;
+}
+
+.copewp-tab-content.active {
+    display: block;
+}
+
+.copewp-tab-content#tab-whatsnew.active ~ p.submit {
+    display: none;
+}
+
+.copewp-media-upload .hidden {
+    display: none;
+}
+
+.copewp-whatsnew-prev {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--cope-border);
+    font-size: 13px;
+    color: var(--cope-text-muted);
 }
