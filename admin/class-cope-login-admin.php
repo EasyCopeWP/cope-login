@@ -292,52 +292,52 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 			$login_url     = $this->get_login_url();
 			$login_slug    = get_option( $this->slug_option, 'login' );
 			$redirect_slug = get_option( $this->redirect_option, '' );
-			
+
 			// Fix for potential boolean/truthy values being saved as "1"
 			if ( '1' === (string) $redirect_slug ) {
 				$redirect_slug = '';
 			}
-			$options       = get_option( 'cope_login_options', array() );
-			$home_url      = trailingslashit( home_url() );
+			$options  = get_option( 'cope_login_options', array() );
+			$home_url = trailingslashit( home_url() );
 
 			// Default values for options.
 			$defaults = array(
-				'logo_url'           => '',
-				'logo_id'            => 0,
-				'logo_width'         => 80,
-				'logo_height'        => 80,
-				'logo_center'        => true,
-				'logo_link_url'      => '',
-				'logo_hover_text'    => '',
-				'bg_color'           => '#f1f1f1',
-				'bg_use_gradient'    => false,
-				'bg_color_2'         => '#f1f1f1',
-				'bg_gradient_dir'    => 'to bottom',
-				'bg_image_url'       => '',
-				'bg_image_id'        => 0,
-				'form_bg_color'      => '#ffffff',
-				'form_border_color'  => '#c3c4c7',
-				'form_text_color'    => '#3c434a',
-				'btn_bg_color'       => '#2271b1',
-				'btn_text_color'     => '#ffffff',
-				'btn_hover_bg_color' => '#135e96',
-				'btn_text'           => __( 'Log In', 'cope-login' ),
-				'btn_font_size'      => 13,
-				'btn_padding_v'      => 0,
-				'btn_padding_h'      => 12,
-				'btn_border_radius'  => 3,
-				'btn_full_width'     => false,
-				'form_width'         => 320,
-				'form_opacity'       => 100,
-				'form_blur'          => 0,
-				'tagline'            => '',
-				'footer_text'        => '',
-				'font_family'        => 'system',
+				'logo_url'            => '',
+				'logo_id'             => 0,
+				'logo_width'          => 80,
+				'logo_height'         => 80,
+				'logo_center'         => true,
+				'logo_link_url'       => '',
+				'logo_hover_text'     => '',
+				'bg_color'            => '#f1f1f1',
+				'bg_use_gradient'     => false,
+				'bg_color_2'          => '#f1f1f1',
+				'bg_gradient_dir'     => 'to bottom',
+				'bg_image_url'        => '',
+				'bg_image_id'         => 0,
+				'form_bg_color'       => '#ffffff',
+				'form_border_color'   => '#c3c4c7',
+				'form_text_color'     => '#3c434a',
+				'btn_bg_color'        => '#2271b1',
+				'btn_text_color'      => '#ffffff',
+				'btn_hover_bg_color'  => '#135e96',
+				'btn_text'            => __( 'Log In', 'cope-login' ),
+				'btn_font_size'       => 13,
+				'btn_padding_v'       => 0,
+				'btn_padding_h'       => 12,
+				'btn_border_radius'   => 3,
+				'btn_full_width'      => false,
+				'form_width'          => 320,
+				'form_opacity'        => 100,
+				'form_blur'           => 0,
+				'tagline'             => '',
+				'footer_text'         => '',
+				'font_family'         => 'system',
 				'input_border_radius' => 4,
-				'shadow_depth'       => 'medium',
-				'enable_animation'   => false,
+				'shadow_depth'        => 'medium',
+				'enable_animation'    => false,
 			);
-			$options = wp_parse_args( $options, $defaults );
+			$options  = wp_parse_args( $options, $defaults );
 
 			// phpcs:disable WordPress.Security.NonceVerification.Recommended
 			$settings_updated = isset( $_GET['settings-updated'] ) ? sanitize_text_field( wp_unslash( $_GET['settings-updated'] ) ) : '';
@@ -1081,16 +1081,16 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 		/**
 		 * Sanitize a hex color value with empty-string fallback.
 		 *
-		 * @param mixed  $value   Raw value.
-		 * @param string $default Fallback color or empty string.
+		 * @param mixed  $value    Raw value.
+		 * @param string $fallback Fallback color or empty string.
 		 * @return string
 		 */
-		private function sanitize_hex_or_default( $value, $default = '' ) {
+		private function sanitize_hex_or_default( $value, $fallback = '' ) {
 			if ( ! is_scalar( $value ) ) {
-				return $default;
+				return $fallback;
 			}
 			$color = sanitize_hex_color( (string) $value );
-			return $color ? $color : $default;
+			return $color ? $color : $fallback;
 		}
 
 		/**
@@ -1098,13 +1098,13 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 		 *
 		 * @param array  $options   Source options array.
 		 * @param string $key       Key name.
-		 * @param string $default   Default string value.
+		 * @param string $fallback  Default string value.
 		 * @param bool   $multiline Whether to preserve newlines.
 		 * @return string
 		 */
-		private function sanitize_string_option( $options, $key, $default = '', $multiline = false ) {
+		private function sanitize_string_option( $options, $key, $fallback = '', $multiline = false ) {
 			if ( ! isset( $options[ $key ] ) || ! is_scalar( $options[ $key ] ) ) {
-				return $default;
+				return $fallback;
 			}
 			$raw = (string) $options[ $key ];
 			return $multiline ? sanitize_textarea_field( $raw ) : sanitize_text_field( $raw );
@@ -1178,16 +1178,16 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 			$sanitized['btn_full_width']     = ! empty( $options['btn_full_width'] );
 
 			// Typography & Extra.
-			$allowed_fonts                  = array( 'system', 'modern-sans', 'geometric', 'serif', 'mono', 'Inter', 'Outfit', 'Roboto' );
-			$font                           = $this->sanitize_string_option( $options, 'font_family', 'system' );
-			$allowed_shadows                = array( 'none', 'soft', 'medium', 'deep' );
-			$shadow                         = $this->sanitize_string_option( $options, 'shadow_depth', 'medium' );
-			$sanitized['font_family']       = in_array( $font, $allowed_fonts, true ) ? $font : 'system';
+			$allowed_fonts                    = array( 'system', 'modern-sans', 'geometric', 'serif', 'mono', 'Inter', 'Outfit', 'Roboto' );
+			$font                             = $this->sanitize_string_option( $options, 'font_family', 'system' );
+			$allowed_shadows                  = array( 'none', 'soft', 'medium', 'deep' );
+			$shadow                           = $this->sanitize_string_option( $options, 'shadow_depth', 'medium' );
+			$sanitized['font_family']         = in_array( $font, $allowed_fonts, true ) ? $font : 'system';
 			$sanitized['input_border_radius'] = isset( $options['input_border_radius'] ) && is_scalar( $options['input_border_radius'] ) ? absint( $options['input_border_radius'] ) : 4;
-			$sanitized['shadow_depth']      = in_array( $shadow, $allowed_shadows, true ) ? $shadow : 'medium';
-			$sanitized['enable_animation']  = ! empty( $options['enable_animation'] );
-			$sanitized['tagline']           = $this->sanitize_string_option( $options, 'tagline', '', true );
-			$sanitized['footer_text']       = $this->sanitize_string_option( $options, 'footer_text', '', true );
+			$sanitized['shadow_depth']        = in_array( $shadow, $allowed_shadows, true ) ? $shadow : 'medium';
+			$sanitized['enable_animation']    = ! empty( $options['enable_animation'] );
+			$sanitized['tagline']             = $this->sanitize_string_option( $options, 'tagline', '', true );
+			$sanitized['footer_text']         = $this->sanitize_string_option( $options, 'footer_text', '', true );
 
 			return $sanitized;
 		}
@@ -1303,8 +1303,9 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 		 */
 		public function copewp_unlock_ip() {
 			$this->verify_ajax_admin_request( 'copewp_admin_action' );
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
+			// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce checked in verify_ajax_admin_request().
 			$ip_hash = isset( $_POST['ip_hash'] ) ? sanitize_key( wp_unslash( $_POST['ip_hash'] ) ) : '';
+			// phpcs:enable WordPress.Security.NonceVerification.Missing
 			if ( '' === $ip_hash ) {
 				wp_send_json_error( array( 'message' => __( 'Missing IP identifier.', 'cope-login' ) ), 400 );
 			}
@@ -1352,9 +1353,10 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 		 */
 		public function copewp_import_settings() {
 			$this->verify_ajax_admin_request( 'copewp_admin_action' );
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce checked in verify_ajax_admin_request().
 			$raw_json = isset( $_POST['payload'] ) ? wp_unslash( $_POST['payload'] ) : '';
-			$decoded  = json_decode( (string) $raw_json, true );
+			// phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			$decoded = json_decode( (string) $raw_json, true );
 
 			if ( ! is_array( $decoded ) || ! isset( $decoded['cope_login_options'] ) || ! is_array( $decoded['cope_login_options'] ) ) {
 				wp_send_json_error( array( 'message' => __( 'Invalid settings JSON file.', 'cope-login' ) ), 400 );

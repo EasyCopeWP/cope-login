@@ -64,7 +64,7 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 
 			// #2 Anti-enumeration.
 			if ( ! empty( $opts['generic_login_errors'] ) ) {
-				add_filter( 'wp_login_errors', array( $this, 'filter_wp_login_errors' ), 20, 2 );
+				add_filter( 'wp_login_errors', array( $this, 'filter_wp_login_errors' ), 20, 1 );
 				add_filter( 'login_errors', array( $this, 'filter_legacy_login_errors' ), 20 );
 			}
 			if ( ! empty( $opts['block_author_enum'] ) ) {
@@ -78,7 +78,7 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 			if ( ! empty( $opts['disable_xmlrpc_auth'] ) ) {
 				add_filter( 'xmlrpc_enabled', '__return_false' );
 				add_filter( 'xmlrpc_methods', array( $this, 'strip_xmlrpc_auth_methods' ) );
-				add_filter( 'authenticate', array( $this, 'block_xmlrpc_authenticate' ), 1, 3 );
+				add_filter( 'authenticate', array( $this, 'block_xmlrpc_authenticate' ), 1, 2 );
 			}
 			if ( ! empty( $opts['disable_app_passwords'] ) ) {
 				add_filter( 'wp_is_application_passwords_available', '__return_false' );
@@ -91,7 +91,7 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 				add_action( 'register_form', array( $this, 'render_honeypot_field' ) );
 				add_filter( 'authenticate', array( $this, 'validate_honeypot_login' ), 15, 3 );
 				add_action( 'lostpassword_post', array( $this, 'validate_honeypot_wp_error' ) );
-				add_filter( 'registration_errors', array( $this, 'validate_honeypot_registration' ), 10, 3 );
+				add_filter( 'registration_errors', array( $this, 'validate_honeypot_registration' ), 10, 1 );
 			}
 
 			if ( self::is_turnstile_active( $opts ) ) {
@@ -101,7 +101,7 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 				add_action( 'register_form', array( $this, 'render_turnstile_widget' ) );
 				add_filter( 'authenticate', array( $this, 'validate_turnstile_login' ), 18, 3 );
 				add_action( 'lostpassword_post', array( $this, 'validate_turnstile_wp_error' ) );
-				add_filter( 'registration_errors', array( $this, 'validate_turnstile_registration' ), 15, 3 );
+				add_filter( 'registration_errors', array( $this, 'validate_turnstile_registration' ), 15, 1 );
 			}
 
 			// #6 Role-based redirects.
@@ -116,29 +116,29 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 		 */
 		public static function get_defaults() {
 			return array(
-				'enable_rate_limit'       => false,
-				'max_attempts'            => 5,
-				'attempt_window'          => 15,
-				'lockout_duration'        => 30,
-				'trust_proxy_headers'     => false,
-				'ip_allowlist'            => '',
-				'notify_on_lockout'       => false,
-				'generic_login_errors'    => false,
-				'block_author_enum'       => false,
-				'block_rest_users'        => false,
-				'disable_xmlrpc_auth'     => false,
-				'disable_app_passwords'   => false,
-				'enable_honeypot'         => false,
-				'enable_turnstile'        => false,
-				'turnstile_site_key'      => '',
-				'turnstile_secret_key'    => '',
-				'turnstile_theme'         => 'auto',
-				'smart_bookmark_cookie'   => false,
-				'override_redirect_to'    => false,
-				'role_login_redirects'    => array(),
-				'role_logout_redirects'   => array(),
-				'enable_audit_log'        => true,
-				'audit_retention_days'    => 30,
+				'enable_rate_limit'     => false,
+				'max_attempts'          => 5,
+				'attempt_window'        => 15,
+				'lockout_duration'      => 30,
+				'trust_proxy_headers'   => false,
+				'ip_allowlist'          => '',
+				'notify_on_lockout'     => false,
+				'generic_login_errors'  => false,
+				'block_author_enum'     => false,
+				'block_rest_users'      => false,
+				'disable_xmlrpc_auth'   => false,
+				'disable_app_passwords' => false,
+				'enable_honeypot'       => false,
+				'enable_turnstile'      => false,
+				'turnstile_site_key'    => '',
+				'turnstile_secret_key'  => '',
+				'turnstile_theme'       => 'auto',
+				'smart_bookmark_cookie' => false,
+				'override_redirect_to'  => false,
+				'role_login_redirects'  => array(),
+				'role_logout_redirects' => array(),
+				'enable_audit_log'      => true,
+				'audit_retention_days'  => 30,
 			);
 		}
 
@@ -438,7 +438,7 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 				$site_name,
 				$ip
 			);
-			$body      = sprintf(
+			$body = sprintf(
 				/* translators: 1: IP address, 2: Attempted username, 3: Lockout duration in minutes. */
 				__( "An IP address was temporarily locked out due to repeated failed login attempts.\n\nIP Address: %1\$s\nLast Username: %2\$s\nLockout Duration: %3\$d minute(s)\n", 'cope-login' ),
 				$ip,
@@ -519,11 +519,10 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 		/**
 		 * Standardize credential error messages to prevent username enumeration.
 		 *
-		 * @param WP_Error $errors      WP_Error object.
-		 * @param string   $redirect_to Redirect URL.
+		 * @param WP_Error $errors WP_Error object.
 		 * @return WP_Error
 		 */
-		public function filter_wp_login_errors( $errors, $redirect_to ) {
+		public function filter_wp_login_errors( $errors ) {
 			if ( ! ( $errors instanceof WP_Error ) ) {
 				return $errors;
 			}
@@ -617,10 +616,9 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 		 *
 		 * @param WP_User|WP_Error|null $user     User or error.
 		 * @param string                $username Username.
-		 * @param string                $password Password.
 		 * @return WP_User|WP_Error|null
 		 */
-		public function block_xmlrpc_authenticate( $user, $username, $password ) {
+		public function block_xmlrpc_authenticate( $user, $username ) {
 			if ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST ) {
 				if ( $this->audit ) {
 					$this->audit->log( 'xmlrpc_blocked', (string) $username, $this->get_client_ip() );
@@ -693,12 +691,10 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 		/**
 		 * Validate honeypot on registration POST.
 		 *
-		 * @param WP_Error $errors               Error object.
-		 * @param string   $sanitized_user_login Username.
-		 * @param string   $user_email           Email.
+		 * @param WP_Error $errors Error object.
 		 * @return WP_Error
 		 */
-		public function validate_honeypot_registration( $errors, $sanitized_user_login, $user_email ) {
+		public function validate_honeypot_registration( $errors ) {
 			if ( $this->is_post_request() && $this->is_honeypot_tripped() && $errors instanceof WP_Error ) {
 				$errors->add( 'copewp_honeypot', __( '<strong>Error:</strong> Bot verification failed.', 'cope-login' ) );
 			}
@@ -726,9 +722,9 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 		 * @return void
 		 */
 		public function render_turnstile_widget() {
-			$opts      = self::get_options();
-			$site_key  = isset( $opts['turnstile_site_key'] ) ? $opts['turnstile_site_key'] : '';
-			$theme     = in_array( $opts['turnstile_theme'], array( 'auto', 'light', 'dark' ), true ) ? $opts['turnstile_theme'] : 'auto';
+			$opts     = self::get_options();
+			$site_key = isset( $opts['turnstile_site_key'] ) ? $opts['turnstile_site_key'] : '';
+			$theme    = in_array( $opts['turnstile_theme'], array( 'auto', 'light', 'dark' ), true ) ? $opts['turnstile_theme'] : 'auto';
 			if ( '' === $site_key ) {
 				return;
 			}
@@ -831,12 +827,10 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 		/**
 		 * Validate Turnstile on registration POST.
 		 *
-		 * @param WP_Error $errors               Error object.
-		 * @param string   $sanitized_user_login Username.
-		 * @param string   $user_email           Email.
+		 * @param WP_Error $errors Error object.
 		 * @return WP_Error
 		 */
-		public function validate_turnstile_registration( $errors, $sanitized_user_login, $user_email ) {
+		public function validate_turnstile_registration( $errors ) {
 			if ( ! $this->is_post_request() || ! ( $errors instanceof WP_Error ) ) {
 				return $errors;
 			}

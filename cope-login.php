@@ -26,7 +26,7 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 	class Copewp_Admin_Login {
 		private $wp_login_php;
 
-		private $slug_option = 'copewp_page_slug';
+		private $slug_option     = 'copewp_page_slug';
 		private $redirect_option = 'copewp_page_redirect';
 
 		/**
@@ -54,14 +54,14 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			add_action( 'plugins_loaded', array( $this, 'plugins_loaded' ), 1 );
 			add_action( 'wp_loaded', array( $this, 'wp_loaded' ) );
 
-			add_filter( 'site_url', array( $this, 'site_url' ), 10, 4 );
+			add_filter( 'site_url', array( $this, 'site_url' ), 10, 3 );
 			add_filter( 'network_site_url', array( $this, 'network_site_url' ), 10, 3 );
-			add_filter( 'wp_redirect', array( $this, 'wp_redirect' ), 10, 2 );
+			add_filter( 'wp_redirect', array( $this, 'wp_redirect' ), 10, 1 );
 			add_filter( 'lostpassword_url', array( $this, 'lostpassword_url' ), 10, 2 );
 
 			// Customization hooks.
-			add_filter( 'login_headerurl', array( $this, 'login_headerurl' ) );
-			add_filter( 'login_headertext', array( $this, 'login_headertext' ) );
+			add_filter( 'login_headerurl', array( $this, 'login_headerurl' ), 10, 0 );
+			add_filter( 'login_headertext', array( $this, 'login_headertext' ), 10, 0 );
 			add_filter( 'login_message', array( $this, 'login_message' ) );
 			add_action( 'login_footer', array( $this, 'login_footer' ) );
 			add_action( 'login_enqueue_scripts', array( $this, 'login_enqueue_assets' ), 20 );
@@ -115,8 +115,8 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			return '/' === substr( (string) get_option( 'permalink_structure', '' ), -1, 1 );
 		}
 
-		private function user_trailingslashit( $string ) {
-			return $this->use_trailing_slashes() ? trailingslashit( $string ) : untrailingslashit( $string );
+		private function user_trailingslashit( $url_string ) {
+			return $this->use_trailing_slashes() ? trailingslashit( $url_string ) : untrailingslashit( $url_string );
 		}
 
 		private function new_login_slug() {
@@ -161,27 +161,27 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 
 			if (
 				( false !== strpos( rawurldecode( $request_uri ), 'wp-login.php' ) ||
-				  $path === untrailingslashit( site_url( 'wp-login', 'relative' ) ) ) &&
+					untrailingslashit( site_url( 'wp-login', 'relative' ) ) === $path ) &&
 				! is_admin()
 			) {
 				$this->wp_login_php     = true;
 				$_SERVER['REQUEST_URI'] = $this->user_trailingslashit( '/' . str_repeat( '-/', 10 ) );
-				$pagenow                = 'index.php';
+				$pagenow                = 'index.php'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Core wp-login routing hide.
 			} elseif (
-				$path === untrailingslashit( home_url( $this->new_login_slug(), 'relative' ) ) ||
+				untrailingslashit( home_url( $this->new_login_slug(), 'relative' ) ) === $path ||
 				// phpcs:disable WordPress.Security.NonceVerification.Recommended
 				( ! get_option( 'permalink_structure' ) && isset( $_GET[ $this->new_login_slug() ] ) && '' === $_GET[ $this->new_login_slug() ] )
 				// phpcs:enable WordPress.Security.NonceVerification.Recommended
 			) {
-				$pagenow = 'wp-login.php';
+				$pagenow = 'wp-login.php'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Intentional custom login URL delegation.
 			} elseif (
 				( false !== strpos( rawurldecode( $request_uri ), 'wp-register.php' ) ||
-				  $path === untrailingslashit( site_url( 'wp-register', 'relative' ) ) ) &&
+					untrailingslashit( site_url( 'wp-register', 'relative' ) ) === $path ) &&
 				! is_admin()
 			) {
 				$this->wp_login_php     = true;
 				$_SERVER['REQUEST_URI'] = $this->user_trailingslashit( '/' . str_repeat( '-/', 10 ) );
-				$pagenow                = 'index.php';
+				$pagenow                = 'index.php'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Core wp-register routing hide.
 			}
 		}
 
@@ -262,7 +262,7 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			add_filter( 'gettext', $callback, 10, 3 );
 		}
 
-		public function login_headerurl( $url ) {
+		public function login_headerurl() {
 			$options = get_option( 'cope_login_options', array() );
 			if ( ! empty( $options['logo_link_url'] ) ) {
 				return $options['logo_link_url'];
@@ -270,7 +270,7 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			return home_url( '/' );
 		}
 
-		public function login_headertext( $title ) {
+		public function login_headertext() {
 			$options = get_option( 'cope_login_options', array() );
 			if ( ! empty( $options['logo_hover_text'] ) ) {
 				return $options['logo_hover_text'];
@@ -449,20 +449,22 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 		public function lostpassword_url( $url, $redirect ) {
 			$args = array( 'action' => 'lostpassword' );
 			if ( ! empty( $redirect ) ) {
-				$args['redirect_to'] = urlencode( $redirect );
+				$args['redirect_to'] = rawurlencode( $redirect );
 			}
 			return add_query_arg( $args, $this->new_login_url() );
 		}
 
-		public function site_url( $url, $path, $scheme, $blog_id ) {
+		public function site_url( $url, $path, $scheme ) {
+			unset( $path );
 			return $this->filter_wp_login_php( $url, $scheme );
 		}
 
 		public function network_site_url( $url, $path, $scheme ) {
+			unset( $path );
 			return $this->filter_wp_login_php( $url, $scheme );
 		}
 
-		public function wp_redirect( $location, $status ) {
+		public function wp_redirect( $location ) {
 			return $this->filter_wp_login_php( $location );
 		}
 

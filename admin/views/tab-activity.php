@@ -87,21 +87,21 @@ defined( 'ABSPATH' ) || exit;
 								</tr>
 							</thead>
 							<tbody>
-								<?php foreach ( $audit_logs as $row ) : ?>
+								<?php foreach ( $audit_logs as $copewp_row ) : ?>
 									<?php
-									$event = isset( $row['event'] ) ? (string) $row['event'] : 'unknown';
-									if ( isset( $row['time'] ) ) {
-										$timestamp = (int) $row['time'];
-										$time      = function_exists( 'wp_date' ) ? wp_date( 'Y-m-d H:i:s', $timestamp ) : date_i18n( 'Y-m-d H:i:s', $timestamp );
+									$copewp_event = isset( $copewp_row['event'] ) ? (string) $copewp_row['event'] : 'unknown';
+									if ( isset( $copewp_row['time'] ) ) {
+										$copewp_timestamp = (int) $copewp_row['time'];
+										$copewp_time      = function_exists( 'wp_date' ) ? wp_date( 'Y-m-d H:i:s', $copewp_timestamp ) : date_i18n( 'Y-m-d H:i:s', $copewp_timestamp );
 									} else {
-										$time = '-';
+										$copewp_time = '-';
 									}
 									?>
-									<tr data-event="<?php echo esc_attr( $event ); ?>">
-										<td><?php echo esc_html( $time ); ?></td>
-										<td><span class="copewp-badge copewp-badge--<?php echo esc_attr( $event ); ?>"><?php echo esc_html( str_replace( '_', ' ', $event ) ); ?></span></td>
-										<td><?php echo esc_html( ! empty( $row['username'] ) ? $row['username'] : '-' ); ?></td>
-										<td><code><?php echo esc_html( ! empty( $row['ip'] ) ? $row['ip'] : '-' ); ?></code></td>
+									<tr data-event="<?php echo esc_attr( $copewp_event ); ?>">
+										<td><?php echo esc_html( $copewp_time ); ?></td>
+										<td><span class="copewp-badge copewp-badge--<?php echo esc_attr( $copewp_event ); ?>"><?php echo esc_html( str_replace( '_', ' ', $copewp_event ) ); ?></span></td>
+										<td><?php echo esc_html( ! empty( $copewp_row['username'] ) ? $copewp_row['username'] : '-' ); ?></td>
+										<td><code><?php echo esc_html( ! empty( $copewp_row['ip'] ) ? $copewp_row['ip'] : '-' ); ?></code></td>
 									</tr>
 								<?php endforeach; ?>
 							</tbody>

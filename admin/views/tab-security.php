@@ -99,22 +99,22 @@ defined( 'ABSPATH' ) || exit;
 									</tr>
 								</thead>
 								<tbody>
-									<?php foreach ( $lockouts as $ip_hash => $entry ) : ?>
-										<?php $mins = max( 1, (int) ceil( ( (int) $entry['until'] - time() ) / 60 ) ); ?>
-										<tr data-ip-hash="<?php echo esc_attr( $ip_hash ); ?>">
-											<td><code><?php echo esc_html( $entry['ip'] ); ?></code></td>
-											<td><?php echo esc_html( ! empty( $entry['last_user'] ) ? $entry['last_user'] : '-' ); ?></td>
+									<?php foreach ( $lockouts as $copewp_ip_hash => $copewp_entry ) : ?>
+										<?php $copewp_mins = max( 1, (int) ceil( ( (int) $copewp_entry['until'] - time() ) / 60 ) ); ?>
+										<tr data-ip-hash="<?php echo esc_attr( $copewp_ip_hash ); ?>">
+											<td><code><?php echo esc_html( $copewp_entry['ip'] ); ?></code></td>
+											<td><?php echo esc_html( ! empty( $copewp_entry['last_user'] ) ? $copewp_entry['last_user'] : '-' ); ?></td>
 											<td>
 												<?php
 												printf(
 													/* translators: %d: Minutes remaining. */
 													esc_html__( '%d min', 'cope-login' ),
-													(int) $mins
+													(int) $copewp_mins
 												);
 												?>
 											</td>
 											<td>
-												<button type="button" class="button button-secondary copewp-unlock-ip" data-hash="<?php echo esc_attr( $ip_hash ); ?>">
+												<button type="button" class="button button-secondary copewp-unlock-ip" data-hash="<?php echo esc_attr( $copewp_ip_hash ); ?>">
 													<?php esc_html_e( 'Unlock', 'cope-login' ); ?>
 												</button>
 											</td>
@@ -287,18 +287,18 @@ defined( 'ABSPATH' ) || exit;
 							</tr>
 						</thead>
 						<tbody>
-							<?php foreach ( $roles as $role_slug => $role_name ) : ?>
+							<?php foreach ( $roles as $copewp_role_slug => $copewp_role_name ) : ?>
 								<?php
-								$login_val  = isset( $sec_opts['role_login_redirects'][ $role_slug ] ) ? $sec_opts['role_login_redirects'][ $role_slug ] : '';
-								$logout_val = isset( $sec_opts['role_logout_redirects'][ $role_slug ] ) ? $sec_opts['role_logout_redirects'][ $role_slug ] : '';
+								$copewp_login_val  = isset( $sec_opts['role_login_redirects'][ $copewp_role_slug ] ) ? $sec_opts['role_login_redirects'][ $copewp_role_slug ] : '';
+								$copewp_logout_val = isset( $sec_opts['role_logout_redirects'][ $copewp_role_slug ] ) ? $sec_opts['role_logout_redirects'][ $copewp_role_slug ] : '';
 								?>
 								<tr>
-									<td><strong><?php echo esc_html( translate_user_role( $role_name ) ); ?></strong></td>
+									<td><strong><?php echo esc_html( translate_user_role( $copewp_role_name ) ); ?></strong></td>
 									<td>
-										<input type="text" class="copewp-input-clean" name="cope_login_security_options[role_login_redirects][<?php echo esc_attr( $role_slug ); ?>]" value="<?php echo esc_attr( $login_val ); ?>" placeholder="/dashboard/">
+										<input type="text" class="copewp-input-clean" name="cope_login_security_options[role_login_redirects][<?php echo esc_attr( $copewp_role_slug ); ?>]" value="<?php echo esc_attr( $copewp_login_val ); ?>" placeholder="/dashboard/">
 									</td>
 									<td>
-										<input type="text" class="copewp-input-clean" name="cope_login_security_options[role_logout_redirects][<?php echo esc_attr( $role_slug ); ?>]" value="<?php echo esc_attr( $logout_val ); ?>" placeholder="/">
+										<input type="text" class="copewp-input-clean" name="cope_login_security_options[role_logout_redirects][<?php echo esc_attr( $copewp_role_slug ); ?>]" value="<?php echo esc_attr( $copewp_logout_val ); ?>" placeholder="/">
 									</td>
 								</tr>
 							<?php endforeach; ?>
