@@ -100,6 +100,9 @@ jobs:
   plugin-check:
     name: WordPress.org Plugin Check (${{ matrix.wp }})
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     strategy:
       fail-fast: false
       matrix:
@@ -108,12 +111,30 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Prepare clean distribution build for Plugin Check
+        run: |
+          mkdir -p dist/cope-login
+          tar \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='.gitignore' \
+            --exclude='.distignore' \
+            --exclude='.wordpress-org' \
+            --exclude='composer.json' \
+            --exclude='composer.lock' \
+            --exclude='phpcs.xml.dist' \
+            --exclude='tests' \
+            --exclude='vendor' \
+            --exclude='node_modules' \
+            --exclude='README.md' \
+            --exclude='full.log' \
+            --exclude='.DS_Store' \
+            --exclude='dist' \
+            -cf - . | tar -C dist/cope-login -xf -
+
       - name: Run official WordPress Plugin Check
         uses: wordpress/plugin-check-action@v1
         with:
           slug: 'cope-login'
           wp-version: ${{ matrix.wp }}
-          exclude-directories: |
-            tests
-            vendor
-            node_modules
+          build-dir: 'dist/cope-login'

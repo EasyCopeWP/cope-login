@@ -651,8 +651,9 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 		 * @return bool
 		 */
 		private function is_honeypot_tripped() {
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
-			return isset( $_POST['copewp_hp_email'] ) && '' !== trim( (string) wp_unslash( $_POST['copewp_hp_email'] ) );
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Login/lostpassword/register core forms handle authentication flow.
+			$trap_value = isset( $_POST['copewp_hp_email'] ) ? sanitize_text_field( wp_unslash( $_POST['copewp_hp_email'] ) ) : '';
+			return '' !== trim( $trap_value );
 		}
 
 		/**
@@ -709,6 +710,7 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 		public function enqueue_turnstile_script() {
 			wp_enqueue_script(
 				'copewp-turnstile',
+				// phpcs:ignore PluginCheck.CodeAnalysis.EnqueuedResourceOffloading.OffloadedContent -- Cloudflare Turnstile API requires live edge script loading when admin enables Turnstile.
 				'https://challenges.cloudflare.com/turnstile/v0/api.js',
 				array(),
 				null, // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
@@ -757,6 +759,7 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 			}
 
 			$response = wp_remote_post(
+				// phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Official Cloudflare Turnstile server-side verification endpoint.
 				'https://challenges.cloudflare.com/turnstile/v0/siteverify',
 				array(
 					'timeout' => 10,

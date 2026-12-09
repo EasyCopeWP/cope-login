@@ -153,6 +153,14 @@ Added core login page customization options for logo, background, form styles, a
 = 1.0.0 =
 Initial release — customize your login URL and protect your login page.
 
+== External Services ==
+
+This plugin optionally connects to **Cloudflare Turnstile** solely when an administrator explicitly enables Cloudflare Turnstile protection and enters their Site Key and Secret Key under *Cope Login → Security*.
+
+* **When used:** On login, lost-password, and registration pages only while Turnstile is enabled, the plugin loads Cloudflare Turnstile's verification widget script (`https://challenges.cloudflare.com/turnstile/v0/api.js`) and verifies the challenge response server-side against Cloudflare's Siteverify API (`https://challenges.cloudflare.com/turnstile/v0/siteverify`).
+* **Data transmitted:** The Turnstile verification token, configured secret key, and visitor IP address for anti-bot challenge verification.
+* **Service policies:** Provided by Cloudflare, Inc. — [Cloudflare Terms of Use](https://www.cloudflare.com/terms/) and [Cloudflare Privacy Policy](https://www.cloudflare.com/privacypolicy/).
+
 == Credits ==
 
 Developed by [copewp](https://github.com/copewp)
