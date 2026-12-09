@@ -10,5 +10,6 @@ vendor
 node_modules
 CHANGELOG.md
 README.md
+SECURITY.md
 full.log
 .DS_Store

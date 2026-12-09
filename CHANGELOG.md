@@ -30,6 +30,9 @@ All notable changes to **Cope Login** are documented in this file.
 
 ### CI & Maintenance
 
+- **deploy:** schedule automatic Dec 21 2026 09:00 EAT release (`7462f04`)
+- unslop Plugin Check PR comment and add workflow_dispatch release trigger (`eb9661b`)
+- **changelog:** add automated CHANGELOG.md generator, release categories, and version/notes release gate (`41d06b4`)
 - trigger CI matrix on dev branch pushes (`55e1834`)
 - add WPCS, PHPCompatibilityWP, WP integration, and Plugin Check workflows (`54ca3e4`)
 - **ci,compat:** align bookmark cookie SameSite with PHP 8.6 and add PHP 7.2-8.6 CI (`811a683`)

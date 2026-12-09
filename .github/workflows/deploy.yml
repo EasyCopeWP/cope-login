@@ -132,6 +132,7 @@ jobs:
           EXCLUDES: |
             CHANGELOG.md
             README.md
+            SECURITY.md
             full.log
             .DS_Store
             .git

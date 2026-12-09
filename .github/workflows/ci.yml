@@ -128,6 +128,7 @@ jobs:
             --exclude='node_modules' \
             --exclude='CHANGELOG.md' \
             --exclude='README.md' \
+            --exclude='SECURITY.md' \
             --exclude='full.log' \
             --exclude='.DS_Store' \
             --exclude='dist' \
