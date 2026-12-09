@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Cope Login
  * Description: Change your wp-admin login URL to anything you want, for example: http://www.example.com/my-login. Use the "Cope Login" menu in your WordPress admin to set your custom login URL. After saving, be sure to bookmark your new login page so you don't lose access.
- * Version: 1.2.1
+ * Version: 1.3.0
  * Requires at least: 5.2
  * Requires PHP: 7.2
  * Author: copewp
@@ -16,6 +16,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-cope-login-audit.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-cope-login-security.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-cope-login-cli.php';
 require_once plugin_dir_path( __FILE__ ) . 'admin/class-cope-login-admin.php';
 
 if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
@@ -26,8 +29,24 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 		private $slug_option = 'copewp_page_slug';
 		private $redirect_option = 'copewp_page_redirect';
 
+		/**
+		 * Audit logger instance.
+		 *
+		 * @var Copewp_Login_Audit
+		 */
+		private $audit;
+
+		/**
+		 * Security handler instance.
+		 *
+		 * @var Copewp_Login_Security
+		 */
+		private $security;
+
 		public function __construct() {
-			new Copewp_Login_Admin();
+			$this->audit    = new Copewp_Login_Audit();
+			$this->security = new Copewp_Login_Security( $this->audit );
+			new Copewp_Login_Admin( $this->audit );
 
 			register_activation_hook( __FILE__, array( $this, 'activate' ) );
 			register_uninstall_hook( __FILE__, array( 'Copewp_Admin_Login', 'uninstall' ) );
@@ -67,6 +86,9 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 						delete_option( 'copewp_page_slug' );
 						delete_option( 'copewp_page_redirect' );
 						delete_option( 'cope_login_options' );
+						delete_option( 'cope_login_security_options' );
+						delete_option( 'cope_login_lockouts' );
+						delete_option( 'cope_login_audit_log' );
 					}
 					restore_current_blog();
 				}
@@ -74,6 +96,9 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 				delete_option( 'copewp_page_slug' );
 				delete_option( 'copewp_page_redirect' );
 				delete_option( 'cope_login_options' );
+				delete_option( 'cope_login_security_options' );
+				delete_option( 'cope_login_lockouts' );
+				delete_option( 'cope_login_audit_log' );
 			}
 		}
 
@@ -161,7 +186,11 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 				! wp_installing() &&
 				'admin-post.php' !== $pagenow
 			) {
-				wp_safe_redirect( $this->get_redirect_url() );
+				if ( Copewp_Login_Security::has_valid_bookmark_cookie( $this->new_login_slug() ) ) {
+					wp_safe_redirect( $this->new_login_url() );
+				} else {
+					wp_safe_redirect( $this->get_redirect_url() );
+				}
 				exit;
 			}
 
@@ -183,9 +212,16 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 				wp_safe_redirect( $this->user_trailingslashit( $this->new_login_url() ) . ( '' !== $query_string ? '?' . $query_string : '' ) );
 				exit;
 			} elseif ( $this->wp_login_php ) {
+				if ( $this->audit ) {
+					$this->audit->log( 'wp_login_blocked', '', $this->security->get_client_ip() );
+				}
 				wp_safe_redirect( $this->get_redirect_url() );
 				exit;
 			} elseif ( 'wp-login.php' === $pagenow ) {
+				if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+					define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound
+				}
+
 				global $error, $interim_login, $action, $user_login, $errors;
 
 				add_action( 'login_form', array( $this, 'maybe_filter_login_button_text' ) );
@@ -249,15 +285,6 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 		}
 
 		public function login_enqueue_assets() {
-			$options       = get_option( 'cope_login_options', array() );
-			$font_family   = isset( $options['font_family'] ) ? (string) $options['font_family'] : 'system';
-			$allowed_fonts = array( 'Inter', 'Outfit', 'Roboto' );
-
-			if ( in_array( $font_family, $allowed_fonts, true ) ) {
-				$font_url = 'https://fonts.googleapis.com/css2?family=' . rawurlencode( $font_family ) . ':wght@400;500;600;700&display=swap';
-				wp_enqueue_style( 'copewp-login-font', $font_url, array(), '1.2.1' );
-			}
-
 			wp_add_inline_style( 'login', $this->build_login_css() );
 		}
 
@@ -299,8 +326,17 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			$options  = wp_parse_args( $options, $defaults );
 			$css      = '';
 
-			if ( 'system' !== $options['font_family'] ) {
-				$css .= 'body.login { font-family: "' . esc_attr( $options['font_family'] ) . '", sans-serif !important; }';
+			$font_stacks = array(
+				'modern-sans' => 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+				'geometric'   => 'ui-rounded, "SF Pro Rounded", "Avenir Next", Avenir, "Segoe UI", sans-serif',
+				'serif'       => 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif',
+				'mono'        => 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+				'Inter'       => 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+				'Outfit'      => 'ui-rounded, "SF Pro Rounded", "Avenir Next", Avenir, "Segoe UI", sans-serif',
+				'Roboto'      => 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+			);
+			if ( isset( $font_stacks[ $options['font_family'] ] ) ) {
+				$css .= 'body.login { font-family: ' . $font_stacks[ $options['font_family'] ] . ' !important; }';
 			}
 
 			// Background.
