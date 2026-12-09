@@ -49,7 +49,7 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 		}
 
 		public function activate() {
-			add_option( 'copewp_page_redirect', '1' );
+			add_option( $this->redirect_option, '' );
 		}
 
 		public static function uninstall() {
@@ -64,12 +64,14 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 						switch_to_blog( $blog );
 						delete_option( 'copewp_page_slug' );
 						delete_option( 'copewp_page_redirect' );
+						delete_option( 'cope_login_options' );
 					}
 					restore_current_blog();
 				}
 			} else {
 				delete_option( 'copewp_page_slug' );
 				delete_option( 'copewp_page_redirect' );
+				delete_option( 'cope_login_options' );
 			}
 		}
 
@@ -93,215 +95,119 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			return home_url( '/', $scheme ) . '?' . $this->new_login_slug();
 		}
 
+		private function get_redirect_slug() {
+			$redirect = get_option( $this->redirect_option, '' );
+			if ( empty( $redirect ) || '1' === (string) $redirect ) {
+				return '';
+			}
+			return ltrim( (string) $redirect, '/' );
+		}
+
+		private function get_redirect_url() {
+			$redirect = $this->get_redirect_slug();
+			if ( '' === $redirect ) {
+				return home_url( '/' );
+			}
+			return $this->user_trailingslashit( home_url( '/' . $redirect ) );
+		}
+
 		public function plugins_loaded() {
 			global $pagenow;
 			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotValidated
 			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-			// phpcs:disable WordPress.WP.AlternativeFunctions.parse_url_parse_url
 			$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
-			$request     = parse_url( rawurldecode( $request_uri ) );
-			// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotValidated			
+			$request     = wp_parse_url( rawurldecode( $request_uri ) );
+			$path        = isset( $request['path'] ) ? untrailingslashit( $request['path'] ) : '';
+			// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotValidated
+
 			if (
-				// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotValidated
-				// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 				( false !== strpos( rawurldecode( $request_uri ), 'wp-login.php' ) ||
-				  ( isset( $request['path'] ) && untrailingslashit( $request['path'] ) === site_url( 'wp-login', 'relative' ) ) ) &&
+				  $path === untrailingslashit( site_url( 'wp-login', 'relative' ) ) ) &&
 				! is_admin()
 			) {
-				// Only block if it's the login action or no action is specified.
-				$query = isset( $_SERVER['QUERY_STRING'] ) ? $_SERVER['QUERY_STRING'] : '';
-				$query_args = array();
-				wp_parse_str( $query, $query_args );
-				$action = isset( $query_args['action'] ) ? $query_args['action'] : 'login';
-
-				if ( in_array( $action, array( 'login', 'postpass' ), true ) ) {
-					$this->wp_login_php = true;
-					$_SERVER['REQUEST_URI'] = $this->user_trailingslashit( '/' . str_repeat( '-/', 10 ) );
-					$pagenow = 'index.php';
-				}
+				$this->wp_login_php     = true;
+				$_SERVER['REQUEST_URI'] = $this->user_trailingslashit( '/' . str_repeat( '-/', 10 ) );
+				$pagenow                = 'index.php';
 			} elseif (
-				( isset( $request['path'] ) && untrailingslashit( $request['path'] ) === home_url( $this->new_login_slug(), 'relative' ) ) ||
+				$path === untrailingslashit( home_url( $this->new_login_slug(), 'relative' ) ) ||
 				// phpcs:disable WordPress.Security.NonceVerification.Recommended
-				( ! get_option( 'permalink_structure' ) && isset( $_GET[ $this->new_login_slug() ] ) && empty( $_GET[ $this->new_login_slug() ] ) )
+				( ! get_option( 'permalink_structure' ) && isset( $_GET[ $this->new_login_slug() ] ) && '' === $_GET[ $this->new_login_slug() ] )
+				// phpcs:enable WordPress.Security.NonceVerification.Recommended
 			) {
 				$pagenow = 'wp-login.php';
 			} elseif (
-			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotValidated
-			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 				( false !== strpos( rawurldecode( $request_uri ), 'wp-register.php' ) ||
-				  ( isset( $request['path'] ) && untrailingslashit( $request['path'] ) === site_url( 'wp-register', 'relative' ) ) ) &&
+				  $path === untrailingslashit( site_url( 'wp-register', 'relative' ) ) ) &&
 				! is_admin()
 			) {
-				$this->wp_login_php = true;
+				$this->wp_login_php     = true;
 				$_SERVER['REQUEST_URI'] = $this->user_trailingslashit( '/' . str_repeat( '-/', 10 ) );
-				$pagenow = 'index.php';
+				$pagenow                = 'index.php';
 			}
 		}
 
 		public function wp_loaded() {
 			global $pagenow;
 
-			if ( is_admin() && ! is_user_logged_in() && ! defined( 'DOING_AJAX' ) ) {
-				$redirect = get_option( $this->redirect_option );
-				if ( empty( $redirect ) ) {
-					wp_safe_redirect( home_url( '/' ) );
-				} else {
-					wp_safe_redirect( home_url( '/' . $redirect . '/' ) );
-				}
+			if (
+				is_admin() &&
+				! is_user_logged_in() &&
+				! wp_doing_ajax() &&
+				! wp_installing() &&
+				'admin-post.php' !== $pagenow
+			) {
+				wp_safe_redirect( $this->get_redirect_url() );
 				exit;
 			}
+
 			// phpcs:disable WordPress.Security.NonceVerification.Recommended
-			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotValidated 
+			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotValidated
 			// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-			$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
-			$request     = parse_url( rawurldecode( $request_uri ) );
+			$request_uri    = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+			$request        = wp_parse_url( rawurldecode( $request_uri ) );
+			$request_method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET';
 
 			if (
 				'wp-login.php' === $pagenow &&
+				'POST' !== $request_method &&
+				isset( $request['path'] ) &&
 				$request['path'] !== $this->user_trailingslashit( $request['path'] ) &&
 				get_option( 'permalink_structure' )
 			) {
-				$query_args = array();
-				wp_parse_str( isset( $_SERVER['QUERY_STRING'] ) ? $_SERVER['QUERY_STRING'] : '', $query_args );
-				$action = isset( $query_args['action'] ) ? $query_args['action'] : 'login';
-
-				if ( in_array( $action, array( 'login', 'postpass' ), true ) ) {
-					// phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-					wp_safe_redirect( $this->user_trailingslashit( $this->new_login_url() ) . ( ! empty( $_SERVER['QUERY_STRING'] ) ? '?' . $_SERVER['QUERY_STRING'] : '' ) );
-					// phpcs:enable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-					exit;
-				}
+				$query_string = isset( $_SERVER['QUERY_STRING'] ) ? wp_unslash( $_SERVER['QUERY_STRING'] ) : '';
+				wp_safe_redirect( $this->user_trailingslashit( $this->new_login_url() ) . ( '' !== $query_string ? '?' . $query_string : '' ) );
+				exit;
 			} elseif ( $this->wp_login_php ) {
-				$this->render_404_page();
+				wp_safe_redirect( $this->get_redirect_url() );
+				exit;
 			} elseif ( 'wp-login.php' === $pagenow ) {
-				global $error, $interim_login, $action, $user_login;
+				global $error, $interim_login, $action, $user_login, $errors;
 
-				$action = isset( $_REQUEST['action'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ) : 'login';
+				add_action( 'login_form', array( $this, 'maybe_filter_login_button_text' ) );
 
-				// Handle Login POST
-				if ( 'login' === $action && 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['log'] ) ) {
-					// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-					$creds = array(
-						'user_login'    => isset( $_POST['log'] ) ? sanitize_text_field( wp_unslash( $_POST['log'] ) ) : '',
-						'user_password' => isset( $_POST['pwd'] ) ? $_POST['pwd'] : '',
-						'remember'      => isset( $_POST['rememberme'] ),
-					);
-
-					$user = wp_signon( $creds, is_ssl() );
-
-					if ( is_wp_error( $user ) ) {
-						$error = $user->get_error_message();
-					} else {
-						$redirect = ! empty( $_REQUEST['redirect_to'] ) ? esc_url_raw( wp_unslash( $_REQUEST['redirect_to'] ) ) : admin_url();
-						wp_safe_redirect( $redirect );
-						exit;
-					}
-				}
-
-				if ( 'login' === $action ) {
-					$this->render_login_page();
-					exit;
-				}
+				require_once ABSPATH . 'wp-login.php';
+				exit;
 			}
 		}
 
-		private function render_404_page() {
-			global $wp_query;
-			$wp_query->set_404();
-			status_header( 404 );
-			include get_query_template( '404' );
-			exit;
-		}
+		public function maybe_filter_login_button_text() {
+			$options  = get_option( 'cope_login_options', array() );
+			$btn_text = isset( $options['btn_text'] ) ? trim( (string) $options['btn_text'] ) : '';
 
-		private function render_login_page() {
-			global $error;
+			if ( '' === $btn_text || 'Log In' === $btn_text ) {
+				return;
+			}
 
-			// Enqueue login styles.
-			add_action( 'login_enqueue_scripts', function () {
-				wp_enqueue_style( 'login' );
-			} );
+			$callback = function ( $translation, $text, $domain ) use ( $btn_text, &$callback ) {
+				if ( 'default' === $domain && 'Log In' === $text ) {
+					remove_filter( 'gettext', $callback, 10 );
+					return $btn_text;
+				}
+				return $translation;
+			};
 
-			$redirect_to = ! empty( $_REQUEST['redirect_to'] ) ? esc_url_raw( wp_unslash( $_REQUEST['redirect_to'] ) ) : admin_url();
-			$options     = get_option( 'cope_login_options', array() );
-			$defaults    = array( 'btn_text' => __( 'Log In', 'cope-login' ) );
-			$options     = wp_parse_args( $options, $defaults );
-
-			// Output the login page.
-			?>
-			<!DOCTYPE html>
-			<html <?php language_attributes(); ?>>
-			<head>
-				<meta charset="<?php bloginfo( 'charset' ); ?>">
-				<meta name="viewport" content="width=device-width, initial-scale=1.0">
-				<title><?php echo esc_html__( 'Log In', 'cope-login' ); ?></title>
-				<?php
-				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-				do_action( 'login_enqueue_scripts' );
-				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-				do_action( 'login_head' );
-				?>
-			</head>
-			<body class="login">
-				<div id="login">
-					<h1><a href="<?php echo esc_url( apply_filters( 'login_headerurl', home_url( '/' ) ) ); ?>"><?php echo esc_html( apply_filters( 'login_headertext', get_bloginfo( 'name' ) ) ); ?></a></h1>
-					
-					<?php
-					if ( ! empty( $error ) ) {
-						echo '<div id="login_error">' . $error . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-					}
-
-					$message = apply_filters( 'login_message', '' );
-					if ( ! empty( $message ) ) {
-						echo '<div class="message">' . $message . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-					}
-					?>
-
-					<form name="loginform" id="loginform" action="<?php echo esc_url( $this->new_login_url() ); ?>" method="post">
-						<p>
-							<label for="user_login"><?php esc_html_e( 'Username or Email Address', 'cope-login' ); ?></label>
-							<input type="text" name="log" id="user_login" class="input" value="" size="20" autocapitalize="off" autocomplete="username" />
-						</p>
-						<p>
-							<label for="user_pass"><?php esc_html_e( 'Password', 'cope-login' ); ?></label>
-							<input type="password" name="pwd" id="user_pass" class="input" value="" size="20" autocomplete="current-password" />
-						</p>
-						<?php
-						/**
-						 * Fires after the password field in the login form.
-						 *
-						 * @since 2.1.0
-						 */
-						do_action( 'login_form' );
-						?>
-						<p class="forgetmenot">
-							<label for="rememberme"><input name="rememberme" type="checkbox" id="rememberme" value="forever" /> <?php esc_html_e( 'Remember Me', 'cope-login' ); ?></label>
-						</p>
-						<p class="submit">
-							<input type="submit" name="wp-submit" id="wp-submit" class="button button-primary button-large" value="<?php echo esc_attr( $options['btn_text'] ); ?>" />
-							<input type="hidden" name="redirect_to" value="<?php echo esc_url( $redirect_to ); ?>" />
-							<input type="hidden" name="testcookie" value="1" />
-						</p>
-					</form>
-
-					<p id="nav">
-						<a href="<?php echo esc_url( wp_lostpassword_url() ); ?>"><?php esc_html_e( 'Lost your password?', 'cope-login' ); ?></a>
-					</p>
-					<p id="backtoblog">
-						<a href="<?php echo esc_url( home_url( '/' ) ); ?>">&larr; <?php
-						/* translators: %s: Site name */
-						printf( esc_html__( 'Go to %s', 'cope-login' ), esc_html( get_bloginfo( 'name' ) ) );
-						?></a>
-					</p>
-				</div>
-				<?php
-				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-				do_action( 'login_footer' );
-				?>
-			</body>
-			</html>
-			<?php
-			exit;
+			add_filter( 'gettext', $callback, 10, 3 );
 		}
 
 		public function login_headerurl( $url ) {
@@ -400,7 +306,7 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			}
 
 			// Form Styling
-			$form_bg = $options['form_bg_color'];
+			$form_bg = ! empty( $options['form_bg_color'] ) ? $options['form_bg_color'] : '#ffffff';
 			if ( $options['form_opacity'] < 100 ) {
 				$rgb     = $this->hex2rgb( $form_bg );
 				$opacity = $options['form_opacity'] / 100;
@@ -415,13 +321,13 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			);
 			$shadow  = isset( $shadows[ $options['shadow_depth'] ] ) ? $shadows[ $options['shadow_depth'] ] : $shadows['medium'];
 
-			echo '.login form { background: ' . $form_bg . ' !important; border: 1px solid ' . esc_attr( $options['form_border_color'] ) . ' !important; box-shadow: ' . $shadow . ' !important; margin-top: 20px !important; padding: 26px 24px 34px !important; border-radius: 8px !important; z-index: 1; position: relative; clear: both; ';
+			echo '.login form { background: ' . esc_attr( $form_bg ) . ' !important; border: 1px solid ' . esc_attr( $options['form_border_color'] ) . ' !important; box-shadow: ' . esc_attr( $shadow ) . ' !important; margin-top: 20px !important; padding: 26px 24px 34px !important; border-radius: 8px !important; z-index: 1; position: relative; clear: both; ';
 			if ( $options['form_blur'] > 0 ) {
 				echo 'backdrop-filter: blur(' . absint( $options['form_blur'] ) . 'px) !important; -webkit-backdrop-filter: blur(' . absint( $options['form_blur'] ) . 'px) !important; ';
 			}
 			echo ' }';
 
-			echo '.login form p { margin-bottom: 16px !important; }';
+			echo '.login form p, .login form .user-pass-wrap { margin-bottom: 16px !important; }';
 			echo '.login form p.submit, .login form p.forgetmenot { margin-bottom: 0 !important; }';
 
 			echo '#login { width: ' . absint( $options['form_width'] ) . 'px !important; padding: 40px 0 !important; z-index: 10; position: relative; ';
@@ -436,6 +342,7 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 
 			echo '.login label { color: ' . esc_attr( $options['form_text_color'] ) . ' !important; font-weight: 500 !important; cursor: pointer; }';
 			echo '.login input[type="text"], .login input[type="password"] { border-radius: ' . absint( $options['input_border_radius'] ) . 'px !important; border: 1px solid #ddd !important; padding: 8px 12px !important; margin-bottom: 5px !important; width: 100% !important; box-sizing: border-box !important; transition: border-color 0.2s, box-shadow 0.2s !important; }';
+			echo '.login .wp-pwd .input { padding-right: 40px !important; }';
 			echo '.login input[type="text"]:focus, .login input[type="password"]:focus { border-color: ' . esc_attr( $options['btn_bg_color'] ) . ' !important; box-shadow: 0 0 0 2px ' . esc_attr( $options['btn_bg_color'] ) . '33 !important; outline: none !important; }';
 
 			// Button
@@ -455,7 +362,11 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 		}
 
 		public function lostpassword_url( $url, $redirect ) {
-			return home_url( 'wp-login.php?action=lostpassword' . ( $redirect ? '&redirect_to=' . urlencode( $redirect ) : '' ) );
+			$args = array( 'action' => 'lostpassword' );
+			if ( ! empty( $redirect ) ) {
+				$args['redirect_to'] = urlencode( $redirect );
+			}
+			return add_query_arg( $args, $this->new_login_url() );
 		}
 
 		public function site_url( $url, $path, $scheme, $blog_id ) {
@@ -471,45 +382,26 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 		}
 
 		public function filter_wp_login_php( $url, $scheme = null ) {
-			$current_url = isset( $_SERVER['PHP_SELF'] ) ? sanitize_text_field( wp_unslash( $_SERVER['PHP_SELF'] ) ) : '';
-			if ( strpos( $url, 'wp-login.php' ) !== false || strpos( $url, 'wp-login' ) !== false ) {
-				$args = array();
-				$query = parse_url( $url, PHP_URL_QUERY );
+			$parsed_path = wp_parse_url( $url, PHP_URL_PATH );
+			$is_login    = is_string( $parsed_path ) && preg_match( '#(?:^|/)wp-login(?:\.php)?$#', untrailingslashit( $parsed_path ) );
+
+			if ( $is_login ) {
+				if ( is_ssl() ) {
+					$scheme = 'https';
+				}
+				$query      = wp_parse_url( $url, PHP_URL_QUERY );
+				$query_args = array();
 				if ( $query ) {
-					wp_parse_str( $query, $args );
+					wp_parse_str( $query, $query_args );
 				}
 
-				// Only filter if action is login, or no action is specified.
-				if ( ! isset( $args['action'] ) || in_array( $args['action'], array( 'login', 'postpass' ), true ) ) {
-					if ( is_ssl() ) {
-						$scheme = 'https';
-					}
-					$args = explode( '?', $url );
-					if ( isset( $args[1] ) ) {
-						wp_parse_str( $args[1], $args );
-						$url = add_query_arg( $args, $this->new_login_url( $scheme ) );
-					} else {
-						$url = $this->new_login_url( $scheme );
-					}
+				if ( ! empty( $query_args ) ) {
+					$url = add_query_arg( urlencode_deep( $query_args ), $this->new_login_url( $scheme ) );
+				} else {
+					$url = $this->new_login_url( $scheme );
 				}
 			}
 
-			if ( ! is_int( strpos( $current_url, 'wp-admin' ) ) ) {
-				return $url;
-			}
-			if ( defined( 'DOING_AJAX' ) && DOING_AJAX ) {
-				return $url;
-			}
-			if ( ! function_exists( 'is_user_logged_in' ) ) {
-				return $url;
-			}
-			if ( ! is_user_logged_in() ) {
-				$redirect_url = get_option( $this->redirect_option );
-				if ( is_null( $redirect_url ) ) {
-					$redirect_url = '';
-				}
-				return '/' . $redirect_url;
-			}
 			return $url;
 		}
 
