@@ -2,7 +2,9 @@
 /**
  * Plugin Name: Cope Login
  * Description: Change your wp-admin login URL to anything you want, for example: http://www.example.com/my-login. Use the "Cope Login" menu in your WordPress admin to set your custom login URL. After saving, be sure to bookmark your new login page so you don't lose access.
- * Version: 1.2.0
+ * Version: 1.2.1
+ * Requires at least: 5.2
+ * Requires PHP: 7.2
  * Author: copewp
  * Author URI: https://copewp.com/
  * License: GPLv2 or later
@@ -12,7 +14,7 @@
  * @package Cope_Login
  */
 
-defined( 'ABSPATH' ) or die();
+defined( 'ABSPATH' ) || exit;
 
 require_once plugin_dir_path( __FILE__ ) . 'admin/class-cope-login-admin.php';
 
@@ -43,7 +45,7 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			add_filter( 'login_headertext', array( $this, 'login_headertext' ) );
 			add_filter( 'login_message', array( $this, 'login_message' ) );
 			add_action( 'login_footer', array( $this, 'login_footer' ) );
-			add_action( 'login_head', array( $this, 'login_head_css' ) );
+			add_action( 'login_enqueue_scripts', array( $this, 'login_enqueue_assets' ), 20 );
 
 			remove_action( 'template_redirect', 'wp_redirect_admin_locations', 1000 );
 		}
@@ -76,7 +78,7 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 		}
 
 		private function use_trailing_slashes() {
-			return '/' === substr( get_option( 'permalink_structure' ), -1, 1 );
+			return '/' === substr( (string) get_option( 'permalink_structure', '' ), -1, 1 );
 		}
 
 		private function user_trailingslashit( $string ) {
@@ -120,6 +122,8 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			$request     = wp_parse_url( rawurldecode( $request_uri ) );
 			$path        = isset( $request['path'] ) ? untrailingslashit( $request['path'] ) : '';
 			// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotValidated
+			// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			// phpcs:enable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 
 			if (
 				( false !== strpos( rawurldecode( $request_uri ), 'wp-login.php' ) ||
@@ -175,7 +179,7 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 				$request['path'] !== $this->user_trailingslashit( $request['path'] ) &&
 				get_option( 'permalink_structure' )
 			) {
-				$query_string = isset( $_SERVER['QUERY_STRING'] ) ? wp_unslash( $_SERVER['QUERY_STRING'] ) : '';
+				$query_string = isset( $_SERVER['QUERY_STRING'] ) ? sanitize_text_field( wp_unslash( $_SERVER['QUERY_STRING'] ) ) : '';
 				wp_safe_redirect( $this->user_trailingslashit( $this->new_login_url() ) . ( '' !== $query_string ? '?' . $query_string : '' ) );
 				exit;
 			} elseif ( $this->wp_login_php ) {
@@ -189,6 +193,9 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 				require_once ABSPATH . 'wp-login.php';
 				exit;
 			}
+			// phpcs:enable WordPress.Security.NonceVerification.Recommended
+			// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotValidated
+			// phpcs:enable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 		}
 
 		public function maybe_filter_login_button_text() {
@@ -241,71 +248,81 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			}
 		}
 
-		public function login_head_css() {
+		public function login_enqueue_assets() {
+			$options       = get_option( 'cope_login_options', array() );
+			$font_family   = isset( $options['font_family'] ) ? (string) $options['font_family'] : 'system';
+			$allowed_fonts = array( 'Inter', 'Outfit', 'Roboto' );
+
+			if ( in_array( $font_family, $allowed_fonts, true ) ) {
+				$font_url = 'https://fonts.googleapis.com/css2?family=' . rawurlencode( $font_family ) . ':wght@400;500;600;700&display=swap';
+				wp_enqueue_style( 'copewp-login-font', $font_url, array(), '1.2.1' );
+			}
+
+			wp_add_inline_style( 'login', $this->build_login_css() );
+		}
+
+		public function build_login_css() {
 			$options = get_option( 'cope_login_options', array() );
 
 			// Default values.
 			$defaults = array(
-				'logo_url'           => '',
-				'logo_id'            => 0,
-				'logo_width'         => 80,
-				'logo_height'        => 80,
-				'logo_center'        => true,
-				'bg_color'           => '#f1f1f1',
-				'bg_use_gradient'    => false,
-				'bg_color_2'         => '#f1f1f1',
-				'bg_gradient_dir'    => 'to bottom',
-				'bg_image_url'       => '',
-				'form_bg_color'      => '#ffffff',
-				'form_border_color'  => '#c3c4c7',
-				'form_text_color'    => '#3c434a',
-				'btn_bg_color'       => '#2271b1',
-				'btn_text_color'     => '#ffffff',
-				'btn_hover_bg_color' => '#135e96',
-				'btn_text'           => __( 'Log In', 'cope-login' ),
-				'btn_font_size'      => 13,
-				'btn_padding_v'      => 0,
-				'btn_padding_h'      => 12,
-				'btn_border_radius'  => 3,
-				'btn_full_width'     => false,
-				'form_width'         => 320,
-				'form_opacity'       => 100,
-				'form_blur'          => 0,
-				'font_family'        => 'system',
+				'logo_url'            => '',
+				'logo_id'             => 0,
+				'logo_width'          => 80,
+				'logo_height'         => 80,
+				'logo_center'         => true,
+				'bg_color'            => '#f1f1f1',
+				'bg_use_gradient'     => false,
+				'bg_color_2'          => '#f1f1f1',
+				'bg_gradient_dir'     => 'to bottom',
+				'bg_image_url'        => '',
+				'form_bg_color'       => '#ffffff',
+				'form_border_color'   => '#c3c4c7',
+				'form_text_color'     => '#3c434a',
+				'btn_bg_color'        => '#2271b1',
+				'btn_text_color'      => '#ffffff',
+				'btn_hover_bg_color'  => '#135e96',
+				'btn_text'            => __( 'Log In', 'cope-login' ),
+				'btn_font_size'       => 13,
+				'btn_padding_v'       => 0,
+				'btn_padding_h'       => 12,
+				'btn_border_radius'   => 3,
+				'btn_full_width'      => false,
+				'form_width'          => 320,
+				'form_opacity'        => 100,
+				'form_blur'           => 0,
+				'font_family'         => 'system',
 				'input_border_radius' => 4,
-				'shadow_depth'       => 'medium',
-				'enable_animation'   => false,
+				'shadow_depth'        => 'medium',
+				'enable_animation'    => false,
 			);
-			$options = wp_parse_args( $options, $defaults );
-
-			echo '<style type="text/css">';
+			$options  = wp_parse_args( $options, $defaults );
+			$css      = '';
 
 			if ( 'system' !== $options['font_family'] ) {
-				$font_url = 'https://fonts.googleapis.com/css2?family=' . urlencode( $options['font_family'] ) . ':wght@400;500;600;700&display=swap';
-				echo "@import url('" . esc_url( $font_url ) . "');";
-				echo 'body.login { font-family: "' . esc_attr( $options['font_family'] ) . '", sans-serif !important; }';
+				$css .= 'body.login { font-family: "' . esc_attr( $options['font_family'] ) . '", sans-serif !important; }';
 			}
 
-			// Background
-			echo 'body.login { background-color: ' . esc_attr( $options['bg_color'] ) . ' !important; }';
+			// Background.
+			$css .= 'body.login { background-color: ' . esc_attr( $options['bg_color'] ) . ' !important; }';
 			if ( $options['bg_use_gradient'] ) {
-				echo 'body.login { background-image: linear-gradient(' . esc_attr( $options['bg_gradient_dir'] ) . ', ' . esc_attr( $options['bg_color'] ) . ', ' . esc_attr( $options['bg_color_2'] ) . ') !important; background-attachment: fixed !important; }';
+				$css .= 'body.login { background-image: linear-gradient(' . esc_attr( $options['bg_gradient_dir'] ) . ', ' . esc_attr( $options['bg_color'] ) . ', ' . esc_attr( $options['bg_color_2'] ) . ') !important; background-attachment: fixed !important; }';
 			}
 			if ( ! empty( $options['bg_image_url'] ) ) {
-				echo 'body.login { background-image: url(' . esc_url( $options['bg_image_url'] ) . ') !important; background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; background-attachment: fixed !important; }';
+				$css .= 'body.login { background-image: url("' . esc_url_raw( $options['bg_image_url'] ) . '") !important; background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; background-attachment: fixed !important; }';
 			}
 
-			// Logo
+			// Logo.
 			if ( ! empty( $options['logo_url'] ) ) {
-				echo '.login h1 a { background-image: url(' . esc_url( $options['logo_url'] ) . ') !important; background-size: contain !important; width: ' . absint( $options['logo_width'] ) . 'px !important; height: ' . absint( $options['logo_height'] ) . 'px !important; margin-bottom: 20px !important; text-indent: -9999px !important; overflow: hidden !important; display: block !important; }';
+				$css .= '.login h1 a { background-image: url("' . esc_url_raw( $options['logo_url'] ) . '") !important; background-size: contain !important; width: ' . absint( $options['logo_width'] ) . 'px !important; height: ' . absint( $options['logo_height'] ) . 'px !important; margin-bottom: 20px !important; text-indent: -9999px !important; overflow: hidden !important; display: block !important; }';
 				if ( $options['logo_center'] ) {
-					echo '.login h1 a { margin-left: auto !important; margin-right: auto !important; }';
+					$css .= '.login h1 a { margin-left: auto !important; margin-right: auto !important; }';
 				} else {
-					echo '.login h1 a { margin-left: 0 !important; margin-right: auto !important; }';
+					$css .= '.login h1 a { margin-left: 0 !important; margin-right: auto !important; }';
 				}
 			}
 
-			// Form Styling
+			// Form Styling.
 			$form_bg = ! empty( $options['form_bg_color'] ) ? $options['form_bg_color'] : '#ffffff';
 			if ( $options['form_opacity'] < 100 ) {
 				$rgb     = $this->hex2rgb( $form_bg );
@@ -321,44 +338,44 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 			);
 			$shadow  = isset( $shadows[ $options['shadow_depth'] ] ) ? $shadows[ $options['shadow_depth'] ] : $shadows['medium'];
 
-			echo '.login form { background: ' . esc_attr( $form_bg ) . ' !important; border: 1px solid ' . esc_attr( $options['form_border_color'] ) . ' !important; box-shadow: ' . esc_attr( $shadow ) . ' !important; margin-top: 20px !important; padding: 26px 24px 34px !important; border-radius: 8px !important; z-index: 1; position: relative; clear: both; ';
+			$css .= '.login form { background: ' . esc_attr( $form_bg ) . ' !important; border: 1px solid ' . esc_attr( $options['form_border_color'] ) . ' !important; box-shadow: ' . esc_attr( $shadow ) . ' !important; margin-top: 20px !important; padding: 26px 24px 34px !important; border-radius: 8px !important; z-index: 1; position: relative; clear: both; ';
 			if ( $options['form_blur'] > 0 ) {
-				echo 'backdrop-filter: blur(' . absint( $options['form_blur'] ) . 'px) !important; -webkit-backdrop-filter: blur(' . absint( $options['form_blur'] ) . 'px) !important; ';
+				$css .= 'backdrop-filter: blur(' . absint( $options['form_blur'] ) . 'px) !important; -webkit-backdrop-filter: blur(' . absint( $options['form_blur'] ) . 'px) !important; ';
 			}
-			echo ' }';
+			$css .= ' }';
 
-			echo '.login form p, .login form .user-pass-wrap { margin-bottom: 16px !important; }';
-			echo '.login form p.submit, .login form p.forgetmenot { margin-bottom: 0 !important; }';
+			$css .= '.login form p, .login form .user-pass-wrap { margin-bottom: 16px !important; }';
+			$css .= '.login form p.submit, .login form p.forgetmenot { margin-bottom: 0 !important; }';
 
-			echo '#login { width: ' . absint( $options['form_width'] ) . 'px !important; padding: 40px 0 !important; z-index: 10; position: relative; ';
+			$css .= '#login { width: ' . absint( $options['form_width'] ) . 'px !important; padding: 40px 0 !important; z-index: 10; position: relative; ';
 			if ( $options['enable_animation'] ) {
-				echo 'animation: copeLoginFadeUp 0.6s ease-out forwards !important; ';
+				$css .= 'animation: copeLoginFadeUp 0.6s ease-out forwards !important; ';
 			}
-			echo ' }';
+			$css .= ' }';
 
 			if ( $options['enable_animation'] ) {
-				echo '@keyframes copeLoginFadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }';
+				$css .= '@keyframes copeLoginFadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }';
 			}
 
-			echo '.login label { color: ' . esc_attr( $options['form_text_color'] ) . ' !important; font-weight: 500 !important; cursor: pointer; }';
-			echo '.login input[type="text"], .login input[type="password"] { border-radius: ' . absint( $options['input_border_radius'] ) . 'px !important; border: 1px solid #ddd !important; padding: 8px 12px !important; margin-bottom: 5px !important; width: 100% !important; box-sizing: border-box !important; transition: border-color 0.2s, box-shadow 0.2s !important; }';
-			echo '.login .wp-pwd .input { padding-right: 40px !important; }';
-			echo '.login input[type="text"]:focus, .login input[type="password"]:focus { border-color: ' . esc_attr( $options['btn_bg_color'] ) . ' !important; box-shadow: 0 0 0 2px ' . esc_attr( $options['btn_bg_color'] ) . '33 !important; outline: none !important; }';
+			$css .= '.login label { color: ' . esc_attr( $options['form_text_color'] ) . ' !important; font-weight: 500 !important; cursor: pointer; }';
+			$css .= '.login input[type="text"], .login input[type="password"] { border-radius: ' . absint( $options['input_border_radius'] ) . 'px !important; border: 1px solid #ddd !important; padding: 8px 12px !important; margin-bottom: 5px !important; width: 100% !important; box-sizing: border-box !important; transition: border-color 0.2s, box-shadow 0.2s !important; }';
+			$css .= '.login .wp-pwd .input { padding-right: 40px !important; }';
+			$css .= '.login input[type="text"]:focus, .login input[type="password"]:focus { border-color: ' . esc_attr( $options['btn_bg_color'] ) . ' !important; box-shadow: 0 0 0 2px ' . esc_attr( $options['btn_bg_color'] ) . '33 !important; outline: none !important; }';
 
-			// Button
-			echo '.login .button-primary { background: ' . esc_attr( $options['btn_bg_color'] ) . ' !important; border-color: ' . esc_attr( $options['btn_bg_color'] ) . ' !important; color: ' . esc_attr( $options['btn_text_color'] ) . ' !important; border-radius: ' . absint( $options['btn_border_radius'] ) . 'px !important; height: auto !important; min-height: 32px !important; padding: ' . absint( $options['btn_padding_v'] ) . 'px ' . absint( $options['btn_padding_h'] ) . 'px !important; font-size: ' . absint( $options['btn_font_size'] ) . 'px !important; font-weight: 400 !important; text-transform: none !important; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important; box-shadow: 0 1px 0 ' . esc_attr( $options['btn_hover_bg_color'] ) . ' !important; text-shadow: none !important; cursor: pointer !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; line-height: 30px !important; ';
+			// Button.
+			$css .= '.login .button-primary { background: ' . esc_attr( $options['btn_bg_color'] ) . ' !important; border-color: ' . esc_attr( $options['btn_bg_color'] ) . ' !important; color: ' . esc_attr( $options['btn_text_color'] ) . ' !important; border-radius: ' . absint( $options['btn_border_radius'] ) . 'px !important; height: auto !important; min-height: 32px !important; padding: ' . absint( $options['btn_padding_v'] ) . 'px ' . absint( $options['btn_padding_h'] ) . 'px !important; font-size: ' . absint( $options['btn_font_size'] ) . 'px !important; font-weight: 400 !important; text-transform: none !important; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important; box-shadow: 0 1px 0 ' . esc_attr( $options['btn_hover_bg_color'] ) . ' !important; text-shadow: none !important; cursor: pointer !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; line-height: 30px !important; ';
 			if ( $options['btn_full_width'] ) {
-				echo 'width: 100% !important; float: none !important; margin-top: 15px !important; ';
+				$css .= 'width: 100% !important; float: none !important; margin-top: 15px !important; ';
 			}
-			echo ' }';
-			echo '.login .button-primary:hover, .login .button-primary:focus { background: ' . esc_attr( $options['btn_hover_bg_color'] ) . ' !important; border-color: ' . esc_attr( $options['btn_hover_bg_color'] ) . ' !important; transform: translateY(-0.5px) !important; box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important; }';
-			echo '.login .button-primary:active { transform: translateY(0) !important; }';
+			$css .= ' }';
+			$css .= '.login .button-primary:hover, .login .button-primary:focus { background: ' . esc_attr( $options['btn_hover_bg_color'] ) . ' !important; border-color: ' . esc_attr( $options['btn_hover_bg_color'] ) . ' !important; transform: translateY(-0.5px) !important; box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important; }';
+			$css .= '.login .button-primary:active { transform: translateY(0) !important; }';
 
-			// Links
-			echo '.login #nav a, .login #backtoblog a { color: ' . esc_attr( $options['form_text_color'] ) . ' !important; opacity: 0.8; transition: opacity 0.2s; }';
-			echo '.login #nav a:hover, .login #backtoblog a:hover { opacity: 1; }';
+			// Links.
+			$css .= '.login #nav a, .login #backtoblog a { color: ' . esc_attr( $options['form_text_color'] ) . ' !important; opacity: 0.8; transition: opacity 0.2s; }';
+			$css .= '.login #nav a:hover, .login #backtoblog a:hover { opacity: 1; }';
 
-			echo '</style>';
+			return $css;
 		}
 
 		public function lostpassword_url( $url, $redirect ) {
@@ -425,4 +442,3 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 
 	new Copewp_Admin_Login();
 }
-?>
