@@ -7,9 +7,11 @@
 - Change your login URL to anything you want (e.g., `https://yourdomain.com/my-login`)
 - Prevents use of slugs that already exist as posts, pages, or custom post types
 - Only administrators (single site) or super admins (multisite) can change the login URL
-- Set a custom redirect if someone tries to access the default login page (`wp-login.php`)
-- Easy-to-use settings page in your WordPress admin menu
-- No need to edit Permalinks or core WordPress files
+- Set a custom redirect if someone tries to access `wp-login.php` or `/wp-admin` while logged out
+- Full login page customization: custom logo, background color/gradient/image, glassmorphism blur, button styles, Google Fonts, tagline, and footer text
+- Card-based WordPress admin settings with instant AJAX saving and real-time slug conflict checks
+- Native WordPress core login flow support (Lost Password, Registration, Password Reset, Logout, and 2FA/security plugin hooks)
+- Tested up to WordPress 7.2 (requires WordPress 5.2+ and PHP 7.2+)
 
 ## Installation
 
@@ -57,6 +59,22 @@ Cope Login is lightweight and should not conflict with most plugins. However, if
 
 ## Changelog
 
+### 1.2.1
+
+- Full WordPress core login delegation (Lost Password, Register, Password Reset, Logout, password visibility toggle, and 2FA/security hooks)
+- Tested and verified on WordPress 7.2 and PHP 7.2–8.5 (`Requires at least: 5.2`)
+- Fixed fresh-activation redirect bug, Google Font enqueuing, AJAX validation errors, and isolated media uploaders
+- Unified admin UI/UX across General Settings, Login Page Customization, and What's New
+
+### 1.2.0
+
+- Modern card-based admin UI overhaul with instant AJAX saving and Active Login URL status badge
+- Scoped admin assets and glassmorphism login form styling
+
+### 1.1.0
+
+- Added login page customization (logo, background, form, button, typography, and custom text)
+
 ### 1.0
 
 - Initial release
@@ -69,7 +87,7 @@ Cope Login is lightweight and should not conflict with most plugins. However, if
 
 ## Credits
 
-Developed by [copewp](https://copewp.com/)
+Developed by [copewp](https://github.com/copewp)
 
 ## License
 

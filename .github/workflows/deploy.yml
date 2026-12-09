@@ -19,5 +19,7 @@ jobs:
           SLUG: cope-login
           EXCLUDES: |
             README.md
+            full.log
+            .DS_Store
             .git
             .github

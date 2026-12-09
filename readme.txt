@@ -1,10 +1,10 @@
 === Cope Login ===
 Contributors: copewp
 Tags: login, admin, custom login, wp-login, wp-admin
-Requires at least: 5.0
+Requires at least: 5.2
 Requires PHP: 7.2
-Stable tag: 1.2.0
-Tested up to: 7.0
+Stable tag: 1.2.1
+Tested up to: 7.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,7 +74,20 @@ No. Cope Login works independently of WordPress Permalinks.
 
 Cope Login is lightweight and compatible with most plugins. Avoid using it with other plugins that also modify the login URL.
 
+== Screenshots ==
+
+1. General Settings — Active Login URL badge with one-click copy, real-time slug conflict validation, and redirect URL configuration.
+2. Login Page Customization — Logo uploader, background color/gradient/image, and glassmorphism form controls.
+3. Button, Typography & Custom Text — Customize button colors, sizing, Google Fonts, entrance animation, tagline, and footer text.
+4. Customized Login Screen — Branded WordPress login screen served from your custom login URL.
+
 == Changelog ==
+
+= 1.2.1 =
+* **Full Core Login Delegation**: Custom login URLs now delegate to WordPress core `wp-login.php`, restoring native support for Lost Password, Registration, Password Reset, Logout, password visibility toggle, and 2FA/security plugin hooks.
+* **WordPress 7.2 & PHP 8.5 Compatibility**: Tested on WordPress 7.2 and PHP 7.2–8.5, updated `Requires at least` to 5.2, and improved WPCS compliance (proper style/font enqueuing, translators comments, sanitization, and clean uninstall).
+* **Bug Fixes**: Fixed the fresh-activation redirect slug (`1`) bug, fixed Google Font `@import` URL entity encoding, prevented redirect loops, surfaced slug/redirect errors in AJAX saves, and isolated Logo/Background media uploaders.
+* **UI Uniformity**: Unified General Settings and Customization layouts, fixed compact unit suffix alignment, improved color picker/range/input consistency, and updated the What's New screen.
 
 = 1.2.0 =
 * **Premium UI Overhaul**: Complete redesign of the admin settings with a modern, card-based interface.
@@ -107,6 +120,9 @@ Cope Login is lightweight and compatible with most plugins. Avoid using it with 
 
 == Upgrade Notice ==
 
+= 1.2.1 =
+Adds full WordPress 7.2 compatibility, native core login flow support (Lost Password, Register, 2FA hooks), UI uniformity improvements, and bug fixes for AJAX saving and media uploaders.
+
 = 1.2.0 =
 Major UI overhaul! Enjoy a faster, more modern settings experience with AJAX saves and a premium new look.
 
@@ -118,7 +134,7 @@ Initial release — customize your login URL and protect your login page.
 
 == Credits ==
 
-Developed by [copewp](https://copewp.com)
+Developed by [copewp](https://github.com/copewp)
 
 == License ==
 
