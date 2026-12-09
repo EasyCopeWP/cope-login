@@ -8,6 +8,7 @@ phpcs.xml.dist
 tests
 vendor
 node_modules
+CHANGELOG.md
 README.md
 full.log
 .DS_Store

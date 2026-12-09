@@ -126,6 +126,7 @@ jobs:
             --exclude='tests' \
             --exclude='vendor' \
             --exclude='node_modules' \
+            --exclude='CHANGELOG.md' \
             --exclude='README.md' \
             --exclude='full.log' \
             --exclude='.DS_Store' \
