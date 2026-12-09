@@ -8,9 +8,12 @@
 - Prevents use of slugs that already exist as posts, pages, or custom post types
 - Only administrators (single site) or super admins (multisite) can change the login URL
 - Set a custom redirect if someone tries to access `wp-login.php` or `/wp-admin` while logged out
-- Full login page customization: custom logo, background color/gradient/image, glassmorphism blur, button styles, Google Fonts, tagline, and footer text
-- Card-based WordPress admin settings with instant AJAX saving and real-time slug conflict checks
-- Native WordPress core login flow support (Lost Password, Registration, Password Reset, Logout, and 2FA/security plugin hooks)
+- Full login page customization: custom logo, background color/gradient/image, glassmorphism blur, button styles, zero-bloat system font stacks, tagline, and footer text
+- Live side-by-side customizer preview, 1-click starter presets, and JSON import/export
+- Brute-force rate limiting & IP lockouts, CIDR IP allowlist, anti-enumeration (`?author=N`, REST `/wp/v2/users`, generic login errors), XML-RPC auth blocking, Application Passwords guard, Cloudflare Turnstile, and hidden honeypot protection
+- Login & security activity audit log plus one-click termination of all other active sessions
+- Role-based login/logout redirects and optional smart admin bookmark cookie
+- WP-CLI recovery (`wp cope-login status`, `set-slug`, `reset`, `unlock`)
 - Tested up to WordPress 7.2 (requires WordPress 5.2+ and PHP 7.2+)
 
 ## Installation
@@ -58,6 +61,15 @@ No. This plugin manages the login URL independently. Do not change the Permalink
 Cope Login is lightweight and should not conflict with most plugins. However, if you use other plugins that change the login URL, only one should be active at a time.
 
 ## Changelog
+
+### 1.3.0
+
+- Added brute-force rate limiting, IP lockouts, CIDR allowlist, and lockout email alerts
+- Added anti-enumeration (`?author=N`, REST `/wp/v2/users`, generic login errors), XML-RPC auth blocking, and Application Passwords guard
+- Added Cloudflare Turnstile and hidden honeypot bot protection
+- Added bounded login/security audit log and one-click session termination
+- Added role-based login/logout redirects and smart admin bookmark cookie
+- Added live customizer preview, starter presets, JSON export/import, `wp cope-login` WP-CLI recovery commands, and removed all third-party font CDNs
 
 ### 1.2.1
 
