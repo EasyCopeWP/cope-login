@@ -109,17 +109,20 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 			// Enqueue Google Fonts for modern typography
 			wp_enqueue_style( 'copewp-google-fonts', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap', array(), null );
 
+			$css_path = plugin_dir_path( __DIR__ ) . 'admin/css/copewp-admin.css';
+			$js_path  = plugin_dir_path( __DIR__ ) . 'admin/js/copewp-admin.js';
+
 			wp_enqueue_style(
 				'copewp-admin-css',
 				plugin_dir_url( __DIR__ ) . 'admin/css/copewp-admin.css',
 				array( 'wp-color-picker', 'copewp-google-fonts' ),
-				'1.1'
+				file_exists( $css_path ) ? (string) filemtime( $css_path ) : '1.2.0'
 			);
 			wp_enqueue_script(
 				'copewp-admin-js',
 				plugin_dir_url( __DIR__ ) . 'admin/js/copewp-admin.js',
 				array( 'jquery', 'wp-color-picker' ),
-				'1.0',
+				file_exists( $js_path ) ? (string) filemtime( $js_path ) : '1.2.0',
 				true
 			);
 			// Pass the AJAX nonce to JS
@@ -922,11 +925,28 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 		 * @return string The sanitized redirect.
 		 */
 		public function sanitize_redirect( $value ) {
-			$value = trim( $value );
-			if ( $value === '' ) {
+			$value = trim( (string) $value );
+			if ( '' === $value || '1' === $value ) {
 				return '';
 			}
-			return sanitize_title_with_dashes( $value );
+
+			$sanitized = sanitize_title_with_dashes( $value );
+			if ( '' === $sanitized || '1' === $sanitized ) {
+				return '';
+			}
+
+			$login_slug = get_option( $this->slug_option, 'login' );
+			if ( in_array( $sanitized, array( 'wp-login', 'wp-login-php', 'wp-admin', 'admin', $login_slug ), true ) ) {
+				add_settings_error(
+					$this->redirect_option,
+					'invalid_redirect',
+					__( 'Redirect slug cannot point to wp-login, wp-admin, or your custom login URL.', 'cope-login' )
+				);
+				$previous = get_option( $this->redirect_option, '' );
+				return '1' === (string) $previous ? '' : $previous;
+			}
+
+			return $sanitized;
 		}
 
 		/**
@@ -1008,18 +1028,35 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 				wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
 			}
 
-			$slug     = isset( $_POST[ $this->slug_option ] ) ? $this->sanitize_slug( wp_unslash( $_POST[ $this->slug_option ] ) ) : 'login';
-			$redirect = isset( $_POST[ $this->redirect_option ] ) ? $this->sanitize_redirect( wp_unslash( $_POST[ $this->redirect_option ] ) ) : '';
-			$opts     = isset( $_POST['cope_login_options'] ) ? $this->sanitize_customization_options( wp_unslash( $_POST['cope_login_options'] ) ) : array();
+			$raw_slug     = isset( $_POST[ $this->slug_option ] ) ? wp_unslash( $_POST[ $this->slug_option ] ) : 'login';
+			$raw_redirect = isset( $_POST[ $this->redirect_option ] ) ? wp_unslash( $_POST[ $this->redirect_option ] ) : '';
+			$raw_opts     = isset( $_POST['cope_login_options'] ) ? wp_unslash( $_POST['cope_login_options'] ) : array();
+
+			$slug = $this->sanitize_slug( $raw_slug );
+			$slug_errors = get_settings_errors( $this->slug_option );
+			if ( ! empty( $slug_errors ) ) {
+				wp_send_json_error( array( 'message' => $slug_errors[0]['message'] ), 400 );
+			}
 
 			update_option( $this->slug_option, $slug );
+
+			$redirect        = $this->sanitize_redirect( $raw_redirect );
+			$redirect_errors = get_settings_errors( $this->redirect_option );
+			if ( ! empty( $redirect_errors ) ) {
+				wp_send_json_error( array( 'message' => $redirect_errors[0]['message'] ), 400 );
+			}
+
+			$opts = $this->sanitize_customization_options( $raw_opts );
+
 			update_option( $this->redirect_option, $redirect );
 			update_option( 'cope_login_options', $opts );
 
-			wp_send_json_success( array( 
-				'message'   => __( 'Settings saved successfully!', 'cope-login' ),
-				'login_url' => $this->get_login_url()
-			) );
+			wp_send_json_success(
+				array(
+					'message'   => __( 'Settings saved successfully!', 'cope-login' ),
+					'login_url' => $this->get_login_url(),
+				)
+			);
 		}
 
 		/**

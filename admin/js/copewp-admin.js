@@ -5,6 +5,7 @@ class CopeLoginSlugHandler {
 		this.error = document.getElementById('copewp-slug-error');
 		this.saveBtn = document.querySelector('#copewp-login-settings-wrap form.copewp-settings-form input[type="submit"]');
 		this.home = this.preview?.getAttribute('data-home') || '';
+		this.debounceTimer = null;
 
 		this.init();
 	}
@@ -23,19 +24,26 @@ class CopeLoginSlugHandler {
 		this.setButtonDisabled(!!localError);
 
 		if (localError) {
+			clearTimeout(this.debounceTimer);
 			this.showError(localError);
 			return;
 		}
 
-		this.checkRemoteSlug(slug, (isUsed) => {
-			if (isUsed) {
-				this.showError('This slug is already used by a page/post. Please choose a different one.');
-				this.setButtonDisabled(true);
-			} else {
-				this.clearError();
-				this.setButtonDisabled(false);
-			}
-		});
+		clearTimeout(this.debounceTimer);
+		this.debounceTimer = setTimeout(() => {
+			this.checkRemoteSlug(slug, (isUsed) => {
+				if (this.slugInput.value.trim() !== slug) {
+					return;
+				}
+				if (isUsed) {
+					this.showError('This slug is already used by a page/post. Please choose a different one.');
+					this.setButtonDisabled(true);
+				} else {
+					this.clearError();
+					this.setButtonDisabled(false);
+				}
+			});
+		}, 250);
 	}
 
 	validateSlug(slug) {
@@ -47,8 +55,9 @@ class CopeLoginSlugHandler {
 	}
 
 	checkRemoteSlug(slug, callback) {
+		const endpoint = (typeof copewp_vars !== 'undefined' && copewp_vars.ajax_url) ? copewp_vars.ajax_url : ajaxurl;
 		const xhr = new XMLHttpRequest();
-		xhr.open('POST', ajaxurl, true);
+		xhr.open('POST', endpoint, true);
 		xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
 		xhr.onload = () => {
 			if (xhr.status === 200) {
@@ -62,7 +71,7 @@ class CopeLoginSlugHandler {
 				callback(false);
 			}
 		};
-		xhr.send('action=copewp_check_slug&slug=' + encodeURIComponent(slug) + '&_wpnonce=' + copewp_vars.ajax_nonce);
+		xhr.send('action=copewp_check_slug&slug=' + encodeURIComponent(slug) + '&_wpnonce=' + encodeURIComponent(copewp_vars.ajax_nonce));
 	}
 
 	setPreview(slug) {
@@ -116,11 +125,12 @@ class CopeLoginSaveHandler {
 		this.saveBtn.value = 'Saving...';
 		this.saveBtn.disabled = true;
 
+		const endpoint = (typeof copewp_vars !== 'undefined' && copewp_vars.ajax_url) ? copewp_vars.ajax_url : ajaxurl;
 		const formData = new FormData(this.form);
 		formData.append('action', 'copewp_save_settings');
 		formData.append('_wpnonce', copewp_vars.save_nonce);
 
-		fetch(ajaxurl, {
+		fetch(endpoint, {
 			method: 'POST',
 			body: formData
 		})
@@ -128,16 +138,16 @@ class CopeLoginSaveHandler {
 		.then(data => {
 			if (data.success) {
 				this.showToast(data.data.message || 'Settings saved!', 'success');
-				
+
 				// Update Login URL Status box if it exists
-				const activeUrlCode = document.querySelector('.mk-sec-url-box__text code');
+				const activeUrlCode = document.getElementById('mk-current-login-url-text');
 				if (activeUrlCode && data.data.login_url) {
 					activeUrlCode.textContent = data.data.login_url;
 					const copyBtn = document.getElementById('mk-copy-login-url');
 					if (copyBtn) copyBtn.setAttribute('data-url', data.data.login_url);
 				}
 			} else {
-				this.showToast(data.data.message || 'Error saving settings.', 'error');
+				this.showToast((data.data && data.data.message) ? data.data.message : 'Error saving settings.', 'error');
 			}
 		})
 		.catch(error => {
@@ -157,10 +167,15 @@ class CopeLoginSaveHandler {
 
 		const toast = document.createElement('div');
 		toast.className = `copewp-toast copewp-toast-${type}`;
-		toast.innerHTML = `
-			<span class="dashicons dashicons-${type === 'success' ? 'yes' : 'warning'}"></span>
-			<span>${message}</span>
-		`;
+
+		const icon = document.createElement('span');
+		icon.className = `dashicons dashicons-${type === 'success' ? 'yes' : 'warning'}`;
+
+		const text = document.createElement('span');
+		text.textContent = message;
+
+		toast.appendChild(icon);
+		toast.appendChild(text);
 
 		document.body.appendChild(toast);
 
@@ -196,7 +211,10 @@ document.addEventListener('DOMContentLoaded', () => {
 				this.classList.add('nav-tab-active');
 
 				contents.forEach(c => c.classList.remove('active'));
-				document.getElementById('tab-' + tabName).classList.add('active');
+				const targetContent = document.getElementById('tab-' + tabName);
+				if (targetContent) {
+					targetContent.classList.add('active');
+				}
 
 				// Update hidden field
 				const hiddenTabInput = document.getElementById('copewp_active_tab');
@@ -228,20 +246,31 @@ document.addEventListener('DOMContentLoaded', () => {
 		copyBtn.addEventListener('click', function () {
 			const url = this.getAttribute('data-url');
 			const originalHtml = this.innerHTML;
-			
-			navigator.clipboard.writeText(url).then(() => {
-				this.innerHTML = '<span class="dashicons dashicons-yes"></span> Copied!';
+			const markCopied = () => {
+				this.innerHTML = '<span class="dashicons dashicons-yes"></span>';
 				this.classList.add('copied');
 				setTimeout(() => {
 					this.innerHTML = originalHtml;
 					this.classList.remove('copied');
 				}, 2000);
-			});
+			};
+
+			if (navigator.clipboard && window.isSecureContext) {
+				navigator.clipboard.writeText(url).then(markCopied);
+			} else {
+				const tempInput = document.createElement('input');
+				tempInput.value = url;
+				document.body.appendChild(tempInput);
+				tempInput.select();
+				document.execCommand('copy');
+				tempInput.remove();
+				markCopied();
+			}
 		});
 	}
 
-	// Media uploader logic
-	let mediaUploader;
+	// Media uploader logic (per-target frame so Logo and Background uploaders stay isolated)
+	const mediaUploaders = {};
 	jQuery('.copewp-browse-media').on('click', function (e) {
 		e.preventDefault();
 		const button = jQuery(this);
@@ -249,27 +278,32 @@ document.addEventListener('DOMContentLoaded', () => {
 		const title = button.data('title');
 		const btnText = button.data('button');
 
-		if (mediaUploader) {
-			mediaUploader.open();
+		if (mediaUploaders[target]) {
+			mediaUploaders[target].open();
 			return;
 		}
 
-		mediaUploader = wp.media({
+		mediaUploaders[target] = wp.media({
 			title: title,
 			button: { text: btnText },
 			multiple: false
 		});
 
-		mediaUploader.on('select', function () {
-			const attachment = mediaUploader.state().get('selection').first().toJSON();
+		mediaUploaders[target].on('select', function () {
+			const attachment = mediaUploaders[target].state().get('selection').first().toJSON();
 			jQuery('#' + target + '_id').val(attachment.id);
 			jQuery('#' + target + '_url').val(attachment.url);
-			jQuery('#' + target + '_preview').html('<img src="' + attachment.url + '" style="max-width: 200px; display: block; margin-bottom: 10px;">');
+			jQuery('#' + target + '_preview').empty().append(
+				jQuery('<img>', {
+					src: attachment.url,
+					style: 'max-width: 200px; display: block; margin-bottom: 10px;'
+				})
+			);
 			button.text('Change');
 			jQuery('.copewp-remove-media[data-target="' + target + '"]').removeClass('hidden');
 		});
 
-		mediaUploader.open();
+		mediaUploaders[target].open();
 	});
 
 	jQuery('.copewp-remove-media').on('click', function (e) {
