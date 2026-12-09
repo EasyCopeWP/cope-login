@@ -473,10 +473,26 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 
 			$opts = self::get_options();
 			if ( ! empty( $opts['smart_bookmark_cookie'] ) && $user instanceof WP_User && $user->has_cap( 'read' ) ) {
-				$slug  = get_option( 'copewp_page_slug', 'login' );
-				$slug  = $slug ? $slug : 'login';
-				$token = hash_hmac( 'sha256', $slug, wp_salt( 'auth' ) );
-				setcookie( self::BOOKMARK_COOKIE, $token, time() + ( 30 * DAY_IN_SECONDS ), COOKIEPATH, COOKIE_DOMAIN, is_ssl(), true );
+				$slug    = get_option( 'copewp_page_slug', 'login' );
+				$slug    = $slug ? $slug : 'login';
+				$token   = hash_hmac( 'sha256', $slug, wp_salt( 'auth' ) );
+				$expires = time() + ( 30 * DAY_IN_SECONDS );
+				if ( PHP_VERSION_ID >= 70300 ) {
+					setcookie(
+						self::BOOKMARK_COOKIE,
+						$token,
+						array(
+							'expires'  => $expires,
+							'path'     => COOKIEPATH,
+							'domain'   => COOKIE_DOMAIN,
+							'secure'   => is_ssl(),
+							'httponly' => true,
+							'samesite' => 'Lax',
+						)
+					);
+				} else {
+					setcookie( self::BOOKMARK_COOKIE, $token, $expires, COOKIEPATH, COOKIE_DOMAIN, is_ssl(), true );
+				}
 			}
 		}
 
