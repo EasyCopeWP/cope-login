@@ -15,6 +15,7 @@ All notable changes to **Cope Login** are documented in this file.
 
 ### Bug Fixes
 
+- **security:** enforce IP lockout and temp-user guard on recovery endpoint (`00ca376`)
 - **ci,pcp:** sanitize honeypot probe, document Turnstile service, and stage clean Plugin Check build (`e5d30b4`)
 - **ci:** use MARIADB_ALLOW_EMPTY_ROOT_PASSWORD for mariadb 10.11 service (`60f049f`)
 - **security,compat:** harden WP 5.2, PHP 8.x, proxy header, and CSS sanitization (`bf93907`)
@@ -28,6 +29,7 @@ All notable changes to **Cope Login** are documented in this file.
 
 ### Documentation
 
+- **changelog:** update CHANGELOG.md for v1.4.0 (`df0d417`)
 - **release:** document v1.3.0 features and changelog (`87eb4fe`)
 
 ### CI & Maintenance
