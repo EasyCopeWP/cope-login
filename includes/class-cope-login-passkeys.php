@@ -912,18 +912,30 @@ if ( ! class_exists( 'Copewp_Login_Passkeys' ) ) {
 		 * @return void
 		 */
 		public function render_recovery_screen() {
-			$slug      = get_option( 'copewp_page_slug', 'login' );
-			$slug      = $slug ? $slug : 'login';
-			$login_url = get_option( 'permalink_structure' ) ? trailingslashit( home_url( '/' . $slug ) ) : home_url( '/?' . $slug );
-			$error     = '';
-			$is_post   = isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated
-			$client_ip = $this->security ? $this->security->get_client_ip() : '0.0.0.0';
+			$slug       = get_option( 'copewp_page_slug', 'login' );
+			$slug       = $slug ? $slug : 'login';
+			$login_url  = get_option( 'permalink_structure' ) ? trailingslashit( home_url( '/' . $slug ) ) : home_url( '/?' . $slug );
+			$error      = '';
+			$is_post    = isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated
+			$client_ip  = $this->security ? $this->security->get_client_ip() : '0.0.0.0';
+			$opts       = Copewp_Login_Security::get_options();
+			$lockouts   = Copewp_Login_Security::get_active_lockouts();
+			$ip_hash    = md5( $client_ip );
+			$is_lockout = false;
+
+			if ( ! empty( $opts['enable_rate_limit'] ) && ( ! $this->security || ! $this->security->is_ip_allowlisted( $client_ip ) ) ) {
+				if ( isset( $lockouts[ $ip_hash ] ) && (int) $lockouts[ $ip_hash ]['until'] > time() ) {
+					$is_lockout = true;
+				}
+			}
 
 			if ( $is_post ) {
 				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 				$nonce = isset( $_POST['copewp_rec_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['copewp_rec_nonce'] ) ) : '';
 				if ( ! wp_verify_nonce( $nonce, 'copewp_recovery_login' ) ) {
 					$error = __( 'Security check expired. Please reload and try again.', 'cope-login' );
+				} elseif ( $is_lockout ) {
+					$error = __( 'Too many failed attempts. Please wait before trying again.', 'cope-login' );
 				} else {
 					// phpcs:disable WordPress.Security.NonceVerification.Missing
 					$identifier = isset( $_POST['log'] ) ? sanitize_text_field( wp_unslash( $_POST['log'] ) ) : '';
@@ -932,7 +944,7 @@ if ( ! class_exists( 'Copewp_Login_Passkeys' ) ) {
 					// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 					$user = false !== strpos( $identifier, '@' ) ? get_user_by( 'email', $identifier ) : get_user_by( 'login', $identifier );
-					if ( ! ( $user instanceof WP_User ) || ! wp_check_password( $password, $user->user_pass, $user->ID ) || ! $this->verify_recovery_code( $user->ID, $rec_code ) ) {
+					if ( ! ( $user instanceof WP_User ) || ( class_exists( 'Copewp_Login_Magic' ) && Copewp_Login_Magic::is_temp_user( $user->ID ) ) || ! wp_check_password( $password, $user->user_pass, $user->ID ) || ! $this->verify_recovery_code( $user->ID, $rec_code ) ) {
 						$error = __( 'Invalid credentials or recovery code.', 'cope-login' );
 						if ( $this->security ) {
 							$this->security->record_failed_attempt( $identifier, new WP_Error( 'copewp_recovery_failed', $error ) );
