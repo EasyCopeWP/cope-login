@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Cope Login
  * Description: Change your wp-admin login URL to anything you want, for example: http://www.example.com/my-login. Use the "Cope Login" menu in your WordPress admin to set your custom login URL. After saving, be sure to bookmark your new login page so you don't lose access.
- * Version: 1.3.0
+ * Version: 1.4.0
  * Requires at least: 5.2
  * Requires PHP: 7.2
  * Author: copewp
@@ -18,6 +18,8 @@ defined( 'ABSPATH' ) || exit;
 
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-cope-login-audit.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-cope-login-security.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-cope-login-magic.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/class-cope-login-passkeys.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/class-cope-login-cli.php';
 require_once plugin_dir_path( __FILE__ ) . 'admin/class-cope-login-admin.php';
 
@@ -43,10 +45,26 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 		 */
 		private $security;
 
+		/**
+		 * Magic login & temporary access instance.
+		 *
+		 * @var Copewp_Login_Magic
+		 */
+		private $magic;
+
+		/**
+		 * Passkeys instance.
+		 *
+		 * @var Copewp_Login_Passkeys
+		 */
+		private $passkeys;
+
 		public function __construct() {
 			$this->audit    = new Copewp_Login_Audit();
 			$this->security = new Copewp_Login_Security( $this->audit );
-			new Copewp_Login_Admin( $this->audit );
+			$this->magic    = new Copewp_Login_Magic( $this->audit, $this->security );
+			$this->passkeys = new Copewp_Login_Passkeys( $this->audit, $this->security );
+			new Copewp_Login_Admin( $this->audit, $this->magic );
 
 			register_activation_hook( __FILE__, array( $this, 'activate' ) );
 			register_uninstall_hook( __FILE__, array( 'Copewp_Admin_Login', 'uninstall' ) );
@@ -86,9 +104,24 @@ if ( ! class_exists( 'Copewp_Admin_Login' ) ) {
 				'cope_login_security_options',
 				'cope_login_lockouts',
 				'cope_login_audit_log',
+				'cope_login_temp_links',
+				'cope_login_temp_stats',
+				'cope_login_passkey_index',
 			);
 			foreach ( $option_keys as $option_key ) {
 				delete_option( $option_key );
+			}
+
+			if ( function_exists( 'delete_metadata' ) ) {
+				$user_meta_keys = array(
+					'copewp_passkeys',
+					'copewp_passkey_recovery',
+					'copewp_magic_login_token',
+					'_copewp_temp_access_id',
+				);
+				foreach ( $user_meta_keys as $meta_key ) {
+					delete_metadata( 'user', 0, $meta_key, '', true );
+				}
 			}
 		}
 
