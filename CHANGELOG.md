@@ -6,6 +6,8 @@ All notable changes to **Cope Login** are documented in this file.
 
 ### Features
 
+- **admin,cli:** wire Passwordless, Temporary Access stats/UI, and CLI recovery (`bf932b7`)
+- **magic,passkeys:** add Magic Login, temporary access links, and WebAuthn Passkeys (#8, #9) (`31c24fd`)
 - **ux:** add sticky top Save header, unsaved badge, Cmd/Ctrl+S, and section jump pills (`478915a`)
 - **admin:** add Security, Activity, Live Preview, presets, and blue UI polish (`f37cbdd`)
 - **security:** add rate limiting, anti-enumeration, XML-RPC guard, Turnstile, and role redirects (`aa8c01e`)
@@ -30,12 +32,20 @@ All notable changes to **Cope Login** are documented in this file.
 
 ### CI & Maintenance
 
+- **deploy:** schedule v1.4.0 automatic release for Jan 4 2027 09:00 EAT (`4ded427`)
+- **deps:** bump peter-evans/create-pull-request from 7 to 8 (`5ede238`)
+- **deps:** bump actions/checkout from 4 to 7 (`d7cda3b`)
+- **security:** add Dependabot config, SECURITY.md, and release tag exclusions (`1029d9c`)
 - **deploy:** schedule automatic Dec 21 2026 09:00 EAT release (`7462f04`)
 - unslop Plugin Check PR comment and add workflow_dispatch release trigger (`eb9661b`)
 - **changelog:** add automated CHANGELOG.md generator, release categories, and version/notes release gate (`41d06b4`)
 - trigger CI matrix on dev branch pushes (`55e1834`)
 - add WPCS, PHPCompatibilityWP, WP integration, and Plugin Check workflows (`54ca3e4`)
 - **ci,compat:** align bookmark cookie SameSite with PHP 8.6 and add PHP 7.2-8.6 CI (`811a683`)
+
+### Other Changes
+
+- test,docs(release): prepare v1.4.0 docs and unit/integration tests (`4197dfd`)
 
 ## v1.2.1 (2026-12-09)
 
@@ -76,10 +86,25 @@ All notable changes to **Cope Login** are documented in this file.
 
 - Release version 1.1.1: Fix PHP warnings and improve UI (`0bdc0cd`)
 - 1.1.1 release and tested on WordPress 6.9.1 (`5906d25`)
+
+## 1.1.0 (2026-01-10)
+
+### Other Changes
+
 - 1.1.0-Adds new feature: logo, background, form, and text customization (`f9eaeda`)
 - 1.1.0-Adds new feature: logo, background, form, and text customization (`cef2f1c`)
 - Add core login page customization (logo, background, form, text) (`01bee6f`)
+
+## 1.0.1 (2026-01-09)
+
+### Other Changes
+
 - Fix deploy (`9354280`)
+
+## 1.0.0 (2026-01-09)
+
+### Other Changes
+
 - Deploy to WordPress.org (`b6597ed`)
 - updated readme.txt (`711a133`)
 - Update README.md (`a584da3`)
