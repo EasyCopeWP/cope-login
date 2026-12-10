@@ -1,6 +1,6 @@
 === Cope Login ===
 Contributors: copewp
-Tags: hide login, custom login, login customizer, wp-login, security, passkeys, magic login
+Tags: hide login, custom login, login customizer, passkeys, security
 Requires at least: 5.2
 Requires PHP: 7.2
 Stable tag: 1.4.0
