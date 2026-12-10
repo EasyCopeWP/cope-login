@@ -62,6 +62,12 @@ Cope Login is lightweight and should not conflict with most plugins. However, if
 
 ## Changelog
 
+### 1.4.0
+
+- Added Passwordless Magic Login email links (single-use HMAC-SHA256 tokens, rate-limited, enumeration-safe)
+- Added zero-dependency WebAuthn / FIDO2 Passkey authentication (pure-PHP CBOR + OpenSSL `ES256`/`RS256`), profile credential management, per-role passkey policy, single-use recovery codes, and `wp cope-login reset-passkeys`
+- Added expiring Temporary Access Links capped at 2 days (48h max) and 1–3 uses with creator & creation count logging, automatic session destruction, and `wp cope-login revoke-temp`
+
 ### 1.3.0
 
 - Added brute-force rate limiting, IP lockouts, CIDR allowlist, and lockout email alerts
