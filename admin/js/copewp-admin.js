@@ -482,12 +482,14 @@ document.addEventListener('DOMContentLoaded', () => {
 	if (copyBtn) {
 		copyBtn.addEventListener('click', function () {
 			const url = this.getAttribute('data-url');
-			const originalHtml = this.innerHTML;
+			const originalNodes = Array.from(this.childNodes).map(n => n.cloneNode(true));
 			const markCopied = () => {
-				this.innerHTML = '<span class="dashicons dashicons-yes"></span>';
+				const icon = document.createElement('span');
+				icon.className = 'dashicons dashicons-yes';
+				this.replaceChildren(icon);
 				this.classList.add('copied');
 				setTimeout(() => {
-					this.innerHTML = originalHtml;
+					this.replaceChildren(...originalNodes.map(n => n.cloneNode(true)));
 					this.classList.remove('copied');
 				}, 2000);
 			};
@@ -721,7 +723,12 @@ document.addEventListener('DOMContentLoaded', () => {
 					if (res.success) {
 						if (ipHash === 'all') {
 							const tbl = document.getElementById('copewp-lockouts-table');
-							if (tbl && tbl.parentElement) tbl.parentElement.innerHTML = '<p class="description">No IP addresses are currently locked out.</p>';
+							if (tbl && tbl.parentElement) {
+								const p = document.createElement('p');
+								p.className = 'description';
+								p.textContent = 'No IP addresses are currently locked out.';
+								tbl.parentElement.replaceChildren(p);
+							}
 						} else {
 							const row = document.querySelector(`tr[data-ip-hash="${ipHash}"]`);
 							if (row) row.remove();
@@ -758,7 +765,12 @@ document.addEventListener('DOMContentLoaded', () => {
 					.then(res => {
 						if (res.success) {
 							const tbl = document.getElementById('copewp-audit-table');
-							if (tbl && tbl.parentElement) tbl.parentElement.innerHTML = '<p class="description">No login or security events recorded yet.</p>';
+							if (tbl && tbl.parentElement) {
+								const p = document.createElement('p');
+								p.className = 'description';
+								p.textContent = 'No login or security events recorded yet.';
+								tbl.parentElement.replaceChildren(p);
+							}
 							CopeLoginToast.show(res.data.message || 'Log cleared.', 'success');
 						}
 					});
@@ -781,6 +793,195 @@ document.addEventListener('DOMContentLoaded', () => {
 							CopeLoginToast.show(res.data.message || 'Sessions terminated.', 'success');
 						} else {
 							CopeLoginToast.show((res.data && res.data.message) || 'Failed to terminate sessions.', 'error');
+						}
+					});
+			});
+		});
+	}
+
+	// Temporary Access Links: Create & Revoke
+	const createTempBtn = document.getElementById('copewp-create-temp-link');
+	const tempBanner = document.getElementById('copewp-temp-link-banner');
+	const tempUrlEl = document.getElementById('copewp-temp-link-url');
+	const copyTempBtn = document.getElementById('copewp-copy-temp-url');
+	const tempWrap = document.getElementById('copewp-temp-links-wrap');
+
+	if (createTempBtn) {
+		createTempBtn.addEventListener('click', () => {
+			const labelEl = document.getElementById('copewp_temp_label');
+			const roleEl = document.getElementById('copewp_temp_role');
+			const hoursEl = document.getElementById('copewp_temp_hours');
+			const usesEl = document.getElementById('copewp_temp_uses');
+
+			const formData = new FormData();
+			formData.append('action', 'copewp_create_temp_link');
+			formData.append('_wpnonce', copewp_vars.action_nonce);
+			formData.append('label', labelEl ? labelEl.value : '');
+			formData.append('role', roleEl ? roleEl.value : 'editor');
+			formData.append('hours', hoursEl ? hoursEl.value : '24');
+			formData.append('max_uses', usesEl ? usesEl.value : '1');
+
+			createTempBtn.disabled = true;
+			fetch(copewp_vars.ajax_url || ajaxurl, { method: 'POST', body: formData })
+				.then(r => r.json())
+				.then(res => {
+					if (!res || !res.success) {
+						CopeLoginToast.show((res && res.data && res.data.message) || 'Could not create link.', 'error');
+						return;
+					}
+					if (tempBanner && tempUrlEl) {
+						tempUrlEl.textContent = res.data.url || '';
+						tempBanner.hidden = false;
+					}
+					if (labelEl) labelEl.value = '';
+					const totalEl = document.getElementById('copewp-temp-total-created');
+					if (totalEl && typeof res.data.total_created !== 'undefined') {
+						totalEl.textContent = String(res.data.total_created);
+					}
+					const byUserWrap = document.getElementById('copewp-temp-by-user-wrap');
+					if (byUserWrap && res.data.by_user) {
+						byUserWrap.textContent = '';
+						Object.entries(res.data.by_user).forEach(([uname, ucount]) => {
+							const b = document.createElement('span');
+							b.className = 'copewp-badge copewp-badge--temp_link_created';
+							b.textContent = `${uname}: ${ucount}`;
+							byUserWrap.appendChild(b);
+						});
+					}
+					if (tempWrap) {
+						const emptyNote = document.getElementById('copewp-empty-temp-links');
+						let tbl = document.getElementById('copewp-temp-links-table');
+						if (!tbl) {
+							if (emptyNote) emptyNote.remove();
+							const wrapDiv = document.createElement('div');
+							wrapDiv.className = 'copewp-table-wrap table-container';
+							tbl = document.createElement('table');
+							tbl.className = 'copewp-data-table';
+							tbl.id = 'copewp-temp-links-table';
+							const thead = document.createElement('thead');
+							const hrow = document.createElement('tr');
+							['Label', 'Role', 'Created By', 'Uses', 'Expires', 'Action'].forEach(txt => {
+								const th = document.createElement('th');
+								th.textContent = txt;
+								hrow.appendChild(th);
+							});
+							thead.appendChild(hrow);
+							tbl.appendChild(thead);
+							tbl.appendChild(document.createElement('tbody'));
+							wrapDiv.appendChild(tbl);
+							tempWrap.appendChild(wrapDiv);
+						}
+						const tbody = tbl.querySelector('tbody');
+						if (tbody) {
+							const tr = document.createElement('tr');
+							tr.setAttribute('data-link-id', res.data.link_id);
+							const td1 = document.createElement('td');
+							const st = document.createElement('strong');
+							st.textContent = res.data.label || res.data.link_id;
+							td1.appendChild(st);
+							const td2 = document.createElement('td');
+							td2.textContent = res.data.role || '-';
+							const tdCreator = document.createElement('td');
+							const crCode = document.createElement('code');
+							crCode.textContent = res.data.created_by_login || '-';
+							tdCreator.appendChild(crCode);
+							const td3 = document.createElement('td');
+							td3.textContent = `0 / ${Number(res.data.max_uses) || 1}`;
+							const td4 = document.createElement('td');
+							td4.textContent = res.data.expires_formatted || '-';
+							const td5 = document.createElement('td');
+							const revBtn = document.createElement('button');
+							revBtn.type = 'button';
+							revBtn.className = 'button button-link-delete copewp-revoke-temp';
+							revBtn.setAttribute('data-link-id', res.data.link_id);
+							revBtn.textContent = 'Revoke';
+							td5.appendChild(revBtn);
+							[td1, td2, tdCreator, td3, td4, td5].forEach(cell => tr.appendChild(cell));
+							tbody.prepend(tr);
+						}
+					}
+					const histWrap = document.getElementById('copewp-temp-history-wrap');
+					if (histWrap) {
+						const emptyHist = document.getElementById('copewp-empty-temp-history');
+						let hTbl = document.getElementById('copewp-temp-history-table');
+						if (!hTbl) {
+							if (emptyHist) emptyHist.remove();
+							const hDiv = document.createElement('div');
+							hDiv.className = 'copewp-table-wrap table-container';
+							hTbl = document.createElement('table');
+							hTbl.className = 'copewp-data-table';
+							hTbl.id = 'copewp-temp-history-table';
+							const hThead = document.createElement('thead');
+							const hRow = document.createElement('tr');
+							['Created At', 'Created By', 'Recipient', 'Role', 'Limit'].forEach(txt => {
+								const th = document.createElement('th');
+								th.textContent = txt;
+								hRow.appendChild(th);
+							});
+							hThead.appendChild(hRow);
+							hTbl.appendChild(hThead);
+							hTbl.appendChild(document.createElement('tbody'));
+							hDiv.appendChild(hTbl);
+							histWrap.appendChild(hDiv);
+						}
+						const hTbody = hTbl.querySelector('tbody');
+						if (hTbody) {
+							const hTr = document.createElement('tr');
+							const hc1 = document.createElement('td');
+							hc1.textContent = res.data.created_formatted || '-';
+							const hc2 = document.createElement('td');
+							const hCode = document.createElement('code');
+							hCode.textContent = res.data.created_by_login || '-';
+							hc2.appendChild(hCode);
+							const hc3 = document.createElement('td');
+							const hSt = document.createElement('strong');
+							hSt.textContent = res.data.label || res.data.link_id;
+							hc3.appendChild(hSt);
+							const hc4 = document.createElement('td');
+							hc4.textContent = res.data.role || '-';
+							const hc5 = document.createElement('td');
+							hc5.textContent = `${Number(res.data.hours) || 24}h / ${Number(res.data.max_uses) || 1}x`;
+							[hc1, hc2, hc3, hc4, hc5].forEach(c => hTr.appendChild(c));
+							hTbody.prepend(hTr);
+						}
+					}
+					CopeLoginToast.show('Temporary access link created.', 'success');
+				})
+				.finally(() => {
+					createTempBtn.disabled = false;
+				});
+		});
+	}
+
+	if (copyTempBtn && tempUrlEl) {
+		copyTempBtn.addEventListener('click', () => {
+			const url = tempUrlEl.textContent || '';
+			if (!url) return;
+			if (navigator.clipboard && window.isSecureContext) {
+				navigator.clipboard.writeText(url).then(() => CopeLoginToast.show('Access link copied.', 'success'));
+			}
+		});
+	}
+
+	if (tempWrap) {
+		tempWrap.addEventListener('click', (e) => {
+			const btn = e.target.closest('.copewp-revoke-temp');
+			if (!btn) return;
+			const linkId = btn.getAttribute('data-link-id');
+			modal.open('Revoke this temporary access link and log out its sessions?', () => {
+				const formData = new FormData();
+				formData.append('action', 'copewp_revoke_temp_link');
+				formData.append('_wpnonce', copewp_vars.action_nonce);
+				formData.append('link_id', linkId);
+				fetch(copewp_vars.ajax_url || ajaxurl, { method: 'POST', body: formData })
+					.then(r => r.json())
+					.then(res => {
+						if (res && res.success) {
+							const row = Array.from(tempWrap.querySelectorAll('tr[data-link-id]')).find(r => r.getAttribute('data-link-id') === linkId);
+							if (row) row.remove();
+							CopeLoginToast.show(res.data.message || 'Revoked.', 'success');
+						} else {
+							CopeLoginToast.show((res && res.data && res.data.message) || 'Could not revoke link.', 'error');
 						}
 					});
 			});
