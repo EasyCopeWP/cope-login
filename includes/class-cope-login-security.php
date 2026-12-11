@@ -17,6 +17,7 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 	 */
 	class Copewp_Login_Security {
 
+
 		/**
 		 * Security options key.
 		 *
@@ -116,29 +117,33 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 		 */
 		public static function get_defaults() {
 			return array(
-				'enable_rate_limit'     => false,
-				'max_attempts'          => 5,
-				'attempt_window'        => 15,
-				'lockout_duration'      => 30,
-				'trust_proxy_headers'   => false,
-				'ip_allowlist'          => '',
-				'notify_on_lockout'     => false,
-				'generic_login_errors'  => false,
-				'block_author_enum'     => false,
-				'block_rest_users'      => false,
-				'disable_xmlrpc_auth'   => false,
-				'disable_app_passwords' => false,
-				'enable_honeypot'       => false,
-				'enable_turnstile'      => false,
-				'turnstile_site_key'    => '',
-				'turnstile_secret_key'  => '',
-				'turnstile_theme'       => 'auto',
-				'smart_bookmark_cookie' => false,
-				'override_redirect_to'  => false,
-				'role_login_redirects'  => array(),
-				'role_logout_redirects' => array(),
-				'enable_audit_log'      => true,
-				'audit_retention_days'  => 30,
+				'enable_rate_limit'      => false,
+				'max_attempts'           => 5,
+				'attempt_window'         => 15,
+				'lockout_duration'       => 30,
+				'trust_proxy_headers'    => false,
+				'ip_allowlist'           => '',
+				'notify_on_lockout'      => false,
+				'generic_login_errors'   => false,
+				'block_author_enum'      => false,
+				'block_rest_users'       => false,
+				'disable_xmlrpc_auth'    => false,
+				'disable_app_passwords'  => false,
+				'enable_honeypot'        => false,
+				'enable_turnstile'       => false,
+				'turnstile_site_key'     => '',
+				'turnstile_secret_key'   => '',
+				'turnstile_theme'        => 'auto',
+				'smart_bookmark_cookie'  => false,
+				'override_redirect_to'   => false,
+				'role_login_redirects'   => array(),
+				'role_logout_redirects'  => array(),
+				'enable_audit_log'       => true,
+				'audit_retention_days'   => 30,
+				'enable_magic_login'     => false,
+				'magic_link_ttl'         => 10,
+				'enable_passkeys'        => false,
+				'passkey_required_roles' => array(),
 			);
 		}
 
@@ -638,7 +643,8 @@ if ( ! class_exists( 'Copewp_Login_Security' ) ) {
 		 */
 		public function render_honeypot_field() {
 			?>
-			<p class="copewp-hp-wrap" style="position:absolute;left:-9999px;top:-9999px;height:0;overflow:hidden;" aria-hidden="true">
+			<p class="copewp-hp-wrap" style="position:absolute;left:-9999px;top:-9999px;height:0;overflow:hidden;"
+				aria-hidden="true">
 				<label for="copewp_hp_email"><?php esc_html_e( 'Leave this field empty', 'cope-login' ); ?></label>
 				<input type="text" name="copewp_hp_email" id="copewp_hp_email" value="" tabindex="-1" autocomplete="off" />
 			</p>

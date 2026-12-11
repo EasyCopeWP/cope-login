@@ -1,0 +1,71 @@
+name: Bug Report
+description: Report a reproducible bug, PHP warning/error, or UI issue in Cope Login
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug. Looking for general WordPress help or setup guidance? Please ask in the [WordPress.org Support Forum](https://wordpress.org/support/plugin/cope-login/). Do not post security vulnerabilities here; email `thecopewp@gmail.com` per `SECURITY.md`.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - Custom Login URL & Redirects
+        - Brute-Force Rate Limiting & Hardening
+        - Passwordless Magic Login Links
+        - WebAuthn Passkeys & Recovery Codes
+        - Temporary Expiring Access Links
+        - Login Page Customizer
+        - Activity Log & Sessions
+        - WP-CLI Commands
+        - Admin UI / Mobile Layout
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What Happened?
+      description: Clear description of the bug and what you expected to happen instead.
+      placeholder: When activating rate limiting on PHP 8.4...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      value: |
+        1. Go to Cope Login -> ...
+        2. Enable / configure ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: input
+    id: plugin_version
+    attributes:
+      label: Cope Login Version
+      placeholder: e.g. 1.4.0
+    validations:
+      required: true
+  - type: input
+    id: wp_version
+    attributes:
+      label: WordPress Version
+      placeholder: e.g. 6.7 / 7.2
+    validations:
+      required: true
+  - type: input
+    id: php_version
+    attributes:
+      label: PHP Version
+      placeholder: e.g. 8.3 / 8.5
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs or Browser Console Output
+      render: text
+      placeholder: Paste PHP debug.log lines or console errors (redact passwords/tokens first).

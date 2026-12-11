@@ -989,15 +989,40 @@
     flex-wrap: nowrap;
 }
 
+#copewp-login-settings-wrap .copewp-field-group .copewp-inline-actions select,
 .copewp-inline-actions #copewp-audit-filter {
     flex: 1 1 auto;
     width: auto !important;
-    min-width: 140px;
+    min-width: 110px;
 }
 
 .copewp-inline-actions .button {
     flex: 0 0 auto;
     white-space: nowrap;
+}
+
+#copewp-login-settings-wrap .copewp-inline-actions .button-primary {
+    height: 40px;
+    min-height: 40px;
+    line-height: 1;
+    padding: 0 16px;
+    border-radius: 8px;
+    background: var(--cope-primary);
+    border-color: var(--cope-primary);
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+#copewp-login-settings-wrap .copewp-inline-actions .button-primary:hover,
+#copewp-login-settings-wrap .copewp-inline-actions .button-primary:focus {
+    background: var(--cope-primary-hover);
+    border-color: var(--cope-primary-hover);
+    color: #ffffff;
 }
 
 .copewp-customizer-layout {
@@ -1200,22 +1225,213 @@
     color: var(--cope-text-muted);
 }
 
-.copewp-badge--success {
+.copewp-badge--success,
+.copewp-badge--passkey_login,
+.copewp-badge--magic_login,
+.copewp-badge--temp_login {
     background: var(--cope-success-bg);
     color: var(--cope-success);
+}
+
+.copewp-badge--magic_sent,
+.copewp-badge--temp_link_created {
+    background: var(--cope-info-bg);
+    color: var(--cope-info);
 }
 
 .copewp-badge--failed,
 .copewp-badge--lockout,
 .copewp-badge--bot_blocked,
-.copewp-badge--xmlrpc_blocked {
+.copewp-badge--xmlrpc_blocked,
+.copewp-badge--magic_invalid,
+.copewp-badge--temp_link_invalid {
     background: var(--cope-danger-bg);
     color: var(--cope-danger);
 }
 
-.copewp-badge--wp_login_blocked {
+.copewp-badge--wp_login_blocked,
+.copewp-badge--magic_expired,
+.copewp-badge--passkey_recovery_login {
     background: var(--cope-warning-bg);
     color: var(--cope-warning);
+}
+
+/* Role Pills, Compact Controls & Temp Link Banner */
+.copewp-compact-width {
+    width: 132px;
+    min-width: 132px;
+}
+
+.copewp-field-row--divided {
+    padding-top: 16px;
+    border-top: 1px solid var(--cope-subtle);
+}
+
+.copewp-role-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.copewp-role-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 8px;
+    border: 1px solid var(--cope-border-strong);
+    background: var(--cope-bg);
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+    color: var(--cope-text-main) !important;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    user-select: none;
+}
+
+.copewp-role-pill:hover {
+    border-color: var(--cope-accent);
+    background: var(--cope-card-bg);
+}
+
+.copewp-role-pill:focus-within {
+    border-color: var(--cope-accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.copewp-role-pill:has(input[type="checkbox"]:checked) {
+    background: var(--cope-primary-soft);
+    border-color: var(--cope-primary);
+    color: var(--cope-primary-hover) !important;
+    font-weight: 600 !important;
+}
+
+#copewp-login-settings-wrap .copewp-role-pill input[type="checkbox"] {
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    margin: 0;
+    padding: 0;
+    border: 1.5px solid var(--cope-border-strong);
+    border-radius: 4px;
+    background: var(--cope-card-bg);
+    box-shadow: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+#copewp-login-settings-wrap .copewp-role-pill input[type="checkbox"]::before {
+    content: none !important;
+    display: none !important;
+}
+
+#copewp-login-settings-wrap .copewp-role-pill input[type="checkbox"]:checked {
+    background: var(--cope-primary);
+    border-color: var(--cope-primary);
+}
+
+#copewp-login-settings-wrap .copewp-role-pill input[type="checkbox"]:checked::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 1px;
+    width: 4px;
+    height: 8px;
+    border: solid #ffffff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.copewp-temp-link-banner {
+    background: var(--cope-info-bg);
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    padding: 12px 14px;
+}
+
+.copewp-temp-link-banner[hidden] {
+    display: none;
+}
+
+.copewp-temp-link-banner__label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--cope-info);
+    margin-bottom: 6px;
+}
+
+.copewp-temp-link-banner__row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.copewp-temp-link-banner__row code {
+    flex: 1 1 auto;
+    min-width: 0;
+    background: var(--cope-card-bg);
+    border: 1px solid var(--cope-border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.copewp-temp-stats-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--cope-bg);
+    border: 1px solid var(--cope-border);
+}
+
+.copewp-temp-stat-pill {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--cope-text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.copewp-temp-stat-pill strong {
+    font-family: var(--cope-font-mono);
+    font-size: 13px;
+    color: var(--cope-text-main);
+}
+
+.copewp-temp-by-user-wrap {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.copewp-temp-history-wrap {
+    padding-top: 12px;
+    border-top: 1px solid var(--cope-subtle);
+}
+
+.copewp-subsection-title {
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--cope-text-muted);
 }
 
 /* Tab visibility */

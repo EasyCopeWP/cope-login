@@ -1,9 +1,9 @@
 === Cope Login ===
 Contributors: copewp
-Tags: hide login, custom login, login customizer, wp-login, security
+Tags: hide login, custom login, login customizer, passkeys, security
 Requires at least: 5.2
 Requires PHP: 7.2
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 Tested up to: 7.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -34,6 +34,12 @@ Stop automated bots, credential stuffing, and brute-force login scanners from ha
 * **Brute-Force Rate Limiting & Hardening:** Throttle failed login attempts with configurable IP lockouts, allowlists, anti-enumeration (`?author=N`, REST `/wp/v2/users`, generic login errors), XML-RPC auth blocking, Cloudflare Turnstile, and hidden honeypot defense.
 * **Activity Log, Sessions & Role Redirects:** Audit recent logins and blocked probes, terminate active sessions site-wide, map per-role login/logout redirects, and recover slugs via `wp cope-login` WP-CLI commands.
 
+### Passwordless Magic Login, WebAuthn Passkeys & Temporary Access
+
+* **Passwordless Magic Login Links:** Let users sign in via one-time, time-limited HMAC-SHA256 email links without entering a password—rate-limited and enumeration-safe (`?action=copewp_magic`).
+* **WebAuthn / FIDO2 Passkeys:** Native Touch ID, Face ID, Windows Hello, and security key authentication powered by zero-dependency pure-PHP OpenSSL (`ES256`/`RS256`), profile passkey management, optional per-role enforcement, single-use recovery codes, and `wp cope-login reset-passkeys` recovery.
+* **Expiring Temporary Access Links:** Issue scoped WordPress support/agency login links capped at **2 days (48 hours)** max validity and **1–3 uses** (with creator & cumulative creation log), automatic expiry session termination, one-click revocation, and password/Passkey lockdown.
+
 ### Built for Performance, Security & Multisite
 
 * **Strict Asset Scoping:** Admin scripts and styles load only on the Cope Login settings screen—zero frontend bloat.
@@ -48,6 +54,8 @@ Stop automated bots, credential stuffing, and brute-force login scanners from ha
 3. *(Optional)* Enter a **Redirect URL** slug for visitors hitting `wp-login.php` or logged-out `/wp-admin/`. Leave blank to redirect to your homepage.
 4. *(Optional)* Open the **Login Page Customization** tab to upload your logo and style your login form.
 5. Click **Save Changes** and **bookmark your new login URL** immediately.
+
+Full documentation and WP-CLI guides: [https://easycopewp.github.io/cope-login/](https://easycopewp.github.io/cope-login/)
 
 == Installation ==
 
@@ -84,14 +92,19 @@ Yes. On Multisite networks, only network super admins can modify the login URL s
 
 == Screenshots ==
 
-1. General Settings — Active Login URL badge with one-click copy, real-time slug conflict validation, and redirect URL configuration.
-2. Logo Customization — Upload a custom brand logo and configure width, height, alignment, hover text, and link URL.
-3. Background Settings — Set a solid background color, gradient, or full-screen background image.
-4. Login Page Improvement — Customize form colors, opacity, glassmorphism blur, and form width.
-5. Login Button Styling — Configure button text, normal/hover/text colors, font size, border radius, full-width layout, and padding.
-6. Typography, Inputs & Custom Text — Choose Google Fonts, input radius, shadows, entrance animation, tagline, and footer text.
+1. General Settings — Active Login URL badge with one-click copy, conflict-checked login slug, and custom redirect configuration.
+2. Security & Passwordless Login — Magic Login emails, WebAuthn Passkeys, per-role Passkey policy pills, Cloudflare Turnstile, and honeypot defense.
+3. Activity & Temporary Access Links — Temporary expiring links (48h max, 1–3 uses) with creator tracking, history log, and emergency session control.
+4. Login Page Customizer & Live Preview — 1-click starter presets, JSON export/import, glassmorphism styling, and native zero-CDN system fonts.
+5. Custom WordPress Login Screen — Branded login portal with Touch ID/Face ID/hardware Passkey sign-in, Magic Login link, and recovery fallback.
+6. User Profile Passkeys & Recovery Codes — Self-service Passkey registration, device timestamps, and 8 single-use hashed recovery codes.
 
 == Changelog ==
+
+= 1.4.0 =
+* **Passwordless Magic Login Links**: One-time, configurable-TTL HMAC-SHA256 email login links with per-IP/identifier rate limiting and zero account enumeration (`?action=copewp_magic`).
+* **WebAuthn / FIDO2 Passkey Authentication**: Zero-dependency pure-PHP CBOR & OpenSSL (`ES256`/`RS256`) passkey sign-in and enrollment for Touch ID, Face ID, Windows Hello, and hardware keys, including profile device management, per-role passkey enforcement, single-use recovery codes (`?action=copewp_recovery`), and `wp cope-login reset-passkeys`.
+* **Temporary Expiring Access Links**: Generate scoped, password-locked support links under *Activity & Sessions* capped at 2 days (48 hours max) and 1–3 uses, tracking total creations and creator identity (`Created By` + history log) with automatic session destruction and WP-CLI revocation (`wp cope-login revoke-temp`).
 
 = 1.3.0 =
 * **Brute-Force Rate Limiting & IP Lockouts**: Configurable failed-attempt thresholds, tracking window, lockout duration, CIDR IP allowlists, admin email alerts, and one-click admin/WP-CLI unlocking.
@@ -137,6 +150,9 @@ Yes. On Multisite networks, only network super admins can modify the login URL s
 * Initial release
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+Adds passwordless Magic Login links, WebAuthn/FIDO2 Passkeys (Face ID, Touch ID, Windows Hello, hardware keys) with per-role enforcement and recovery codes, plus expiring Temporary Access Links—with zero third-party libraries.
 
 = 1.3.0 =
 Major security & UX update: adds brute-force rate limiting, anti-enumeration, XML-RPC guard, Cloudflare Turnstile, audit logging, role redirects, live customizer preview, JSON backup, and WP-CLI recovery—with zero third-party fonts.

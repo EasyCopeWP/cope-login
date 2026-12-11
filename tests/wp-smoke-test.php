@@ -17,6 +17,8 @@ $assert = static function ( $condition, $label ) {
 $assert( class_exists( 'Copewp_Admin_Login' ), 'Copewp_Admin_Login loaded' );
 $assert( class_exists( 'Copewp_Login_Security' ), 'Copewp_Login_Security loaded' );
 $assert( class_exists( 'Copewp_Login_Audit' ), 'Copewp_Login_Audit loaded' );
+$assert( class_exists( 'Copewp_Login_Magic' ), 'Copewp_Login_Magic loaded' );
+$assert( class_exists( 'Copewp_Login_Passkeys' ), 'Copewp_Login_Passkeys loaded' );
 $assert( class_exists( 'Copewp_Login_CLI' ), 'Copewp_Login_CLI loaded' );
 
 // Verify custom login URL rewriting works against live WordPress options.
@@ -48,10 +50,19 @@ $assert( is_wp_error( $locked ) && 'copewp_locked_out' === $locked->get_error_co
 Copewp_Login_Security::unlock_ip( md5( '203.0.113.77' ) );
 $assert( empty( Copewp_Login_Security::get_active_lockouts() ), 'Lockout cleared cleanly' );
 
+// Verify Temporary Access Links lifecycle against real WordPress user & options tables.
+$magic     = new Copewp_Login_Magic( $audit, $security );
+$temp_link = $magic->create_temp_link( 'CI Smoke Agency', 'editor', 168, 0 );
+$assert( ! is_wp_error( $temp_link ) && ! empty( $temp_link['link_id'] ) && 48 === (int) $temp_link['hours'] && 1 === (int) $temp_link['max_uses'], 'Real DB temporary link created with 48h & 1-use security caps' );
+$revoked = $magic->revoke_temp_link( $temp_link['link_id'] );
+$assert( true === $revoked, 'Temporary link revoked cleanly' );
+
 // Verify Activity & Security view rendering produces no fatal errors on target WP version.
 $sec_opts     = Copewp_Login_Security::get_options();
 $lockouts     = Copewp_Login_Security::get_active_lockouts();
 $audit_logs   = $audit->get_logs();
+$temp_links   = Copewp_Login_Magic::get_temp_links();
+$temp_stats   = Copewp_Login_Magic::get_temp_stats();
 $roles        = wp_roles()->get_names();
 $event_filter = 'all';
 
