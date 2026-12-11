@@ -2,6 +2,8 @@
 
 **Change your WordPress login URL from the default `wp-login.php` or `/wp-admin` to anything you like. This helps protect your site from brute-force attacks and automated login attempts by making your login page harder to find.**
 
+**Documentation:** https://easycopewp.github.io/cope-login/
+
 ## Features
 
 - Change your login URL to anything you want (e.g., `https://yourdomain.com/my-login`)

@@ -1,6 +1,7 @@
 <?php
 /**
  * Plugin Name: Cope Login
+ * Plugin URI: https://easycopewp.github.io/cope-login/
  * Description: Change your wp-admin login URL to anything you want, for example: http://www.example.com/my-login. Use the "Cope Login" menu in your WordPress admin to set your custom login URL. After saving, be sure to bookmark your new login page so you don't lose access.
  * Version: 1.4.0
  * Requires at least: 5.2

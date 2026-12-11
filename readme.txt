@@ -55,6 +55,8 @@ Stop automated bots, credential stuffing, and brute-force login scanners from ha
 4. *(Optional)* Open the **Login Page Customization** tab to upload your logo and style your login form.
 5. Click **Save Changes** and **bookmark your new login URL** immediately.
 
+Full documentation and WP-CLI guides: [https://easycopewp.github.io/cope-login/](https://easycopewp.github.io/cope-login/)
+
 == Installation ==
 
 1. Upload the `cope-login` folder to `/wp-content/plugins/cope-login/`, or install **Cope Login** directly from **Plugins → Add New** in WordPress.
