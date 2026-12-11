@@ -7,7 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for reporting a bug. Looking for general WordPress help or setup guidance? Please ask in the [WordPress.org Support Forum](https://wordpress.org/support/plugin/cope-login/). For sensitive security vulnerabilities, please use [GitHub Private Vulnerability Reporting](https://github.com/EasyCopeWP/cope-login/security/advisories/new) instead of a public issue.
+        Thank you for reporting a bug. Looking for general WordPress help or setup guidance? Please ask in the [WordPress.org Support Forum](https://wordpress.org/support/plugin/cope-login/). Do not post security vulnerabilities here; email `thecopewp@gmail.com` per `SECURITY.md`.
   - type: dropdown
     id: area
     attributes:
