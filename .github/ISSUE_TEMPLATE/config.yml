@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: WordPress.org Support Forum (Help & Setup)
+    url: https://wordpress.org/support/plugin/cope-login/
+    about: Ask general WordPress questions, get setup help, or troubleshoot site configuration in the support forum.
+  - name: Official Documentation
+    url: https://easycopewp.github.io/cope-login/
+    about: Read step-by-step guides, screenshots, and WP-CLI recovery commands.
