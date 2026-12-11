@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: WordPress.org Support Forum (General Help)
+    url: https://wordpress.org/support/plugin/cope-login/
+    about: Ask usage questions, request setup help, or troubleshoot WordPress compatibility in the community forum.
+  - name: Report a Security Vulnerability
+    url: https://github.com/EasyCopeWP/cope-login/security/advisories/new
+    about: Report sensitive security issues privately instead of opening a public GitHub issue (see SECURITY.md).
+  - name: Official Documentation
+    url: https://easycopewp.github.io/cope-login/
+    about: Read guides on custom login URLs, brute-force protection, Magic Login, Passkeys, Temporary Access, and WP-CLI.
