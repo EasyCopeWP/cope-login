@@ -92,12 +92,12 @@ Yes. On Multisite networks, only network super admins can modify the login URL s
 
 == Screenshots ==
 
-1. General Settings — Active Login URL badge with one-click copy, real-time slug conflict validation, and redirect URL configuration.
-2. Logo Customization — Upload a custom brand logo and configure width, height, alignment, hover text, and link URL.
-3. Background Settings — Set a solid background color, gradient, or full-screen background image.
-4. Login Page Improvement — Customize form colors, opacity, glassmorphism blur, and form width.
-5. Login Button Styling — Configure button text, normal/hover/text colors, font size, border radius, full-width layout, and padding.
-6. Typography, Inputs & Custom Text — Choose Google Fonts, input radius, shadows, entrance animation, tagline, and footer text.
+1. General Settings — Active Login URL badge with one-click copy, conflict-checked login slug, and custom redirect configuration.
+2. Security & Passwordless Login — Magic Login emails, WebAuthn Passkeys, per-role Passkey policy pills, Cloudflare Turnstile, and honeypot defense.
+3. Activity & Temporary Access Links — Temporary expiring links (48h max, 1–3 uses) with creator tracking, history log, and emergency session control.
+4. Login Page Customizer & Live Preview — 1-click starter presets, JSON export/import, glassmorphism styling, and native zero-CDN system fonts.
+5. Custom WordPress Login Screen — Branded login portal with Touch ID/Face ID/hardware Passkey sign-in, Magic Login link, and recovery fallback.
+6. User Profile Passkeys & Recovery Codes — Self-service Passkey registration, device timestamps, and 8 single-use hashed recovery codes.
 
 == Changelog ==
 

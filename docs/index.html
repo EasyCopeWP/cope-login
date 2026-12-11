@@ -35,8 +35,9 @@
 				<li><a href="#passkeys">WebAuthn Passkeys (FIDO2)</a></li>
 				<li><a href="#temporary-access">Temporary Access Links</a></li>
 				<li><a href="#customizer">Login Page Customizer</a></li>
+				<li><a href="#screenshots">Screenshots</a></li>
 				<li><a href="#wp-cli">WP-CLI Emergency Recovery</a></li>
-				<li><a href="#security-policy">Security Policy &amp; Support</a></li>
+				<li><a href="#security-policy">Support, Issues &amp; Security</a></li>
 			</ul>
 		</aside>
 
@@ -205,17 +206,98 @@ wp cope-login unlock --all
 wp cope-login reset-passkeys mike</code></pre>
 			</section>
 
+			<section class="doc-section" id="screenshots">
+				<h2>
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+					Visual Walkthrough &amp; Screenshots
+				</h2>
+				<p>Step-by-step screens showing how to rename your login URL, enable Magic Login and Passkeys, issue expiring Temporary Access Links, and customize the login experience:</p>
+				<div class="screenshots-grid">
+					<figure class="screenshot-card">
+						<figcaption>
+							<div>
+								<strong>1. General Settings — Custom Login URL &amp; Safe Redirect</strong>
+								Copy your active login URL in one click, set any unique login slug with live conflict checks, and redirect default <code>wp-login.php</code> traffic.
+							</div>
+							<a class="screenshot-zoom" href="images/screenshot-1.png" target="_blank" rel="noopener noreferrer">Open Full Size</a>
+						</figcaption>
+						<a class="screenshot-media" href="images/screenshot-1.png" target="_blank" rel="noopener noreferrer">
+							<img src="images/screenshot-1.png" alt="Cope Login General Settings screen showing Active Login URL and URL slug controls" width="2400" height="1640" loading="lazy">
+						</a>
+					</figure>
+					<figure class="screenshot-card">
+						<figcaption>
+							<div>
+								<strong>2. Security Tab — Passwordless Magic Login, Passkeys &amp; Bot Defense</strong>
+								Enable one-time Magic Login emails (<code>15 min</code>), toggle FIDO2 Passkeys, enforce Passkeys per role for enrolled users, and configure Honeypot / Turnstile.
+							</div>
+							<a class="screenshot-zoom" href="images/screenshot-2.png" target="_blank" rel="noopener noreferrer">Open Full Size</a>
+						</figcaption>
+						<a class="screenshot-media" href="images/screenshot-2.png" target="_blank" rel="noopener noreferrer">
+							<img src="images/screenshot-2.png" alt="Cope Login Security tab showing Passwordless Login, Role Policy Pills, and Bot Protection" width="2400" height="1800" loading="lazy">
+						</a>
+					</figure>
+					<figure class="screenshot-card">
+						<figcaption>
+							<div>
+								<strong>3. Activity &amp; Sessions — Temporary Expiring Access Links &amp; Logs</strong>
+								Generate scoped support links capped at 48 hours and 1–3 uses with creator attribution, total creation stats, creation history, and instant revocation.
+							</div>
+							<a class="screenshot-zoom" href="images/screenshot-3.png" target="_blank" rel="noopener noreferrer">Open Full Size</a>
+						</figcaption>
+						<a class="screenshot-media" href="images/screenshot-3.png" target="_blank" rel="noopener noreferrer">
+							<img src="images/screenshot-3.png" alt="Cope Login Activity and Sessions tab showing Temporary Expiring Access Links and History Log" width="2400" height="1960" loading="lazy">
+						</a>
+					</figure>
+					<figure class="screenshot-card">
+						<figcaption>
+							<div>
+								<strong>4. Login Page Customization — Presets &amp; Side-by-Side Live Preview</strong>
+								Apply 1-click starter themes, export/import JSON backups, customize glassmorphism and native zero-CDN system fonts, and preview edits live.
+							</div>
+							<a class="screenshot-zoom" href="images/screenshot-4.png" target="_blank" rel="noopener noreferrer">Open Full Size</a>
+						</figcaption>
+						<a class="screenshot-media" href="images/screenshot-4.png" target="_blank" rel="noopener noreferrer">
+							<img src="images/screenshot-4.png" alt="Cope Login Customizer presets, glassmorphism sliders, and live preview" width="2480" height="1520" loading="lazy">
+						</a>
+					</figure>
+					<figure class="screenshot-card">
+						<figcaption>
+							<div>
+								<strong>5. Customized WordPress Login Screen with Passkey &amp; Magic Link</strong>
+								Visitors see your branded login portal featuring biometric Passkey sign-in, single-use Magic Login email request, and Recovery Code access.
+							</div>
+							<a class="screenshot-zoom" href="images/screenshot-5.png" target="_blank" rel="noopener noreferrer">Open Full Size</a>
+						</figcaption>
+						<a class="screenshot-media" href="images/screenshot-5.png" target="_blank" rel="noopener noreferrer">
+							<img src="images/screenshot-5.png" alt="Branded WordPress login screen with Passkey button and Magic Login link" width="1600" height="1047" loading="lazy">
+						</a>
+					</figure>
+					<figure class="screenshot-card">
+						<figcaption>
+							<div>
+								<strong>6. User Profile — Registered Passkeys &amp; Single-Use Recovery Codes</strong>
+								Users enroll Touch ID, Face ID, or security keys, monitor Added/Last Used timestamps, and generate 8 single-use hashed recovery codes.
+							</div>
+							<a class="screenshot-zoom" href="images/screenshot-6.png" target="_blank" rel="noopener noreferrer">Open Full Size</a>
+						</figcaption>
+						<a class="screenshot-media" href="images/screenshot-6.png" target="_blank" rel="noopener noreferrer">
+							<img src="images/screenshot-6.png" alt="WordPress User Profile Passkeys and 8 single-use Device Recovery Codes" width="2160" height="1360" loading="lazy">
+						</a>
+					</figure>
+				</div>
+			</section>
+
 			<section class="doc-section" id="security-policy">
 				<h2>
 					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-					Security Vulnerability Reporting &amp; Support
+					Support, Issues &amp; Security Reporting
 				</h2>
-				<p>
-					Please do not open public GitHub issues for sensitive security bugs. Use GitHub Private Vulnerability Reporting under the repository&rsquo;s <strong>Security</strong> tab at <a href="https://github.com/EasyCopeWP/cope-login/security">EasyCopeWP/cope-login/security</a> (see <a href="https://github.com/EasyCopeWP/cope-login/blob/main/SECURITY.md">SECURITY.md</a>).
-				</p>
-				<p>
-					For general bug reports, feature requests, or compatibility questions, visit <a href="https://github.com/EasyCopeWP/cope-login/issues">GitHub Issues</a> or the <a href="https://wordpress.org/support/plugin/cope-login/">WordPress.org Support Forum</a>.
-				</p>
+				<ul>
+					<li><strong>Bugs &amp; Feature Requests (GitHub):</strong> Report reproducible bugs or request new features using our issue templates at <a href="https://github.com/EasyCopeWP/cope-login/issues/new/choose">GitHub Issues</a>.</li>
+					<li><strong>WordPress Setup &amp; General Help:</strong> Ask usage questions, theme/plugin troubleshooting, or configuration help in the <a href="https://wordpress.org/support/plugin/cope-login/">WordPress.org Support Forum</a>.</li>
+					<li><strong>Private Security Disclosures:</strong> Do not open public issues for sensitive security vulnerabilities. Report them privately under <a href="https://github.com/EasyCopeWP/cope-login/security/advisories/new">GitHub Security Advisories</a> (see <a href="https://github.com/EasyCopeWP/cope-login/blob/main/SECURITY.md">SECURITY.md</a>).</li>
+				</ul>
 			</section>
 		</main>
 	</div>
