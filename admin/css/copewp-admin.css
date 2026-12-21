@@ -80,21 +80,38 @@
 }
 
 #copewp-login-settings-wrap .copewp-header-docs-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     height: 38px;
     min-height: 38px;
-    padding: 0 14px;
+    padding: 0 12px;
     border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--cope-text-secondary);
     font-size: 13px;
-    gap: 6px;
+    font-weight: 500;
+    line-height: 1;
     margin: 0;
     box-sizing: border-box;
     text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-#copewp-login-settings-wrap .copewp-header-docs-btn .dashicons {
-    font-size: 16px;
-    width: 16px;
-    height: 16px;
+#copewp-login-settings-wrap .copewp-header-docs-btn:hover,
+#copewp-login-settings-wrap .copewp-header-docs-btn:focus-visible {
+    background: var(--cope-bg);
+    border-color: var(--cope-border);
+    color: var(--cope-primary);
+    box-shadow: none;
+}
+
+#copewp-login-settings-wrap .copewp-header-docs-btn svg {
+    flex: 0 0 auto;
+    color: currentColor;
 }
 
 .copewp-dirty-badge {
@@ -1626,6 +1643,7 @@
     .button.copewp-remove-media,
     .copewp-presets-bar .button,
     #copewp-login-settings-wrap .button-secondary,
+    #copewp-login-settings-wrap .copewp-header-docs-btn,
     #copewp-login-settings-wrap #submit {
         min-height: 44px;
     }

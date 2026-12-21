@@ -418,9 +418,11 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 						</div>
 						<div class="copewp-sticky-header__actions">
 							<span id="copewp-dirty-badge" class="copewp-dirty-badge" hidden><?php esc_html_e( 'Unsaved changes', 'cope-login' ); ?></span>
-							<a href="<?php echo esc_url( self::DOCS_URL ); ?>" class="button button-secondary copewp-header-docs-btn" target="_blank" rel="noopener noreferrer">
-								<span class="dashicons dashicons-book-alt" aria-hidden="true"></span>
-								<?php esc_html_e( 'Documentation', 'cope-login' ); ?>
+							<a href="<?php echo esc_url( self::DOCS_URL ); ?>" class="copewp-header-docs-btn" target="_blank" rel="noopener noreferrer">
+								<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />
+								</svg>
+								<span><?php esc_html_e( 'Documentation', 'cope-login' ); ?></span>
 							</a>
 							<input type="submit" name="submit" id="submit" class="button button-primary" value="<?php esc_attr_e( 'Save Changes', 'cope-login' ); ?>" <?php echo 'whatsnew' === $active_tab ? 'hidden' : ''; ?> />
 						</div>
