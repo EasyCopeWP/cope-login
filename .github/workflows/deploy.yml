@@ -12,8 +12,10 @@ on:
         default: ""
   schedule:
     # 06:00 UTC = 09:00 AM East Africa Time (EAT, UTC+3).
-    - cron: "0 6 21 12 *"
+    # Fallback at 06:30 UTC if GitHub delays/drops the top-of-hour cron;
+    # schedule-guard skips automatically once the release tag already exists.
     - cron: "0 6 4 1 *"
+    - cron: "30 6 4 1 *"
 
 permissions:
   contents: write
@@ -24,6 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.version-check.outputs.tag }}
+      version: ${{ steps.version-check.outputs.version }}
       should_deploy: ${{ steps.version-check.outputs.should_deploy }}
     steps:
       - name: Checkout repository
@@ -89,6 +92,7 @@ jobs:
           if [ "${{ steps.schedule-guard.outputs.skip }}" = "true" ]; then
             echo "should_deploy=false" >> "$GITHUB_OUTPUT"
             echo "tag=" >> "$GITHUB_OUTPUT"
+            echo "version=" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           PHP_VER=$(grep -m1 "Version:" cope-login.php | sed -E 's/.*Version:[[:space:]]*([^[:space:]]+).*/\1/')
@@ -106,6 +110,7 @@ jobs:
           test "$README_VER" = "$VERSION" || { echo "Version mismatch: readme.txt=$README_VER tag=$VERSION"; exit 1; }
           grep -qE "^= ${VERSION} =" readme.txt || { echo "Missing changelog section '= ${VERSION} =' in readme.txt"; exit 1; }
           echo "tag=${TARGET_TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "should_deploy=true" >> "$GITHUB_OUTPUT"
 
   deploy:
@@ -130,6 +135,18 @@ jobs:
             git push origin "${TARGET_TAG}"
           fi
 
+      - name: Verify WordPress.org SVN endpoint reachability
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if curl -fsS -o /dev/null --max-time 20 "https://plugins.svn.wordpress.org/cope-login/"; then
+              echo "WordPress.org SVN reachable (attempt ${attempt})."
+              exit 0
+            fi
+            echo "WordPress.org SVN slow or returned an error (attempt ${attempt}/5); retrying in 15s..."
+            sleep 15
+          done
+          echo "Warning: WordPress.org SVN pre-check still slow; proceeding to deploy step."
+
       - name: Deploy to WordPress.org
         id: deploy
         uses: 10up/action-wordpress-plugin-deploy@stable
@@ -139,6 +156,7 @@ jobs:
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
           SLUG: cope-login
+          VERSION: ${{ needs.verify.outputs.version }}
           ASSETS_DIR: .wordpress-org
           EXCLUDES: |
             CHANGELOG.md
@@ -185,6 +203,10 @@ jobs:
           ZIP_PATH: ${{ steps.deploy.outputs.zip-path }}
         run: |
           TARGET_TAG="${{ needs.verify.outputs.tag }}"
+          if gh release view "${TARGET_TAG}" >/dev/null 2>&1; then
+            echo "GitHub Release ${TARGET_TAG} already exists."
+            exit 0
+          fi
           if [ -n "$ZIP_PATH" ] && [ -f "$ZIP_PATH" ]; then
             gh release create "${TARGET_TAG}" "${ZIP_PATH}#cope-login-${TARGET_TAG}.zip" \
               --title "Cope Login ${TARGET_TAG}" \
