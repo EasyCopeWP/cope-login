@@ -247,6 +247,70 @@ defined( 'ABSPATH' ) || exit;
 		</div>
 	</div>
 
+	<!-- Passwordless Authentication (Magic Login & WebAuthn Passkeys) -->
+	<div class="copewp-card">
+		<div class="copewp-card-header">
+			<span class="dashicons dashicons-id"></span>
+			<h3><?php esc_html_e( 'Passwordless Login — Magic Links & Passkeys (WebAuthn)', 'cope-login' ); ?></h3>
+		</div>
+		<div class="copewp-card-body">
+			<div class="copewp-customizer-section">
+				<div class="copewp-setting-list">
+					<div class="copewp-setting-row">
+						<div class="copewp-setting-row__info">
+							<label class="copewp-setting-row__title" for="enable_magic_login"><?php esc_html_e( 'Enable Magic Login Links', 'cope-login' ); ?></label>
+							<p class="description"><?php esc_html_e( 'Allow users on your custom login screen to request a single-use, HMAC-signed sign-in link via email (rate-limited and enumeration-safe).', 'cope-login' ); ?></p>
+						</div>
+						<div class="copewp-setting-row__control copewp-switch-field">
+							<input type="checkbox" id="enable_magic_login" name="cope_login_security_options[enable_magic_login]" value="1" <?php checked( $sec_opts['enable_magic_login'], true ); ?>>
+						</div>
+					</div>
+
+					<div class="copewp-setting-row">
+						<div class="copewp-setting-row__info">
+							<label class="copewp-setting-row__title" for="magic_link_ttl"><?php esc_html_e( 'Magic Link Lifetime', 'cope-login' ); ?></label>
+							<p class="description"><?php esc_html_e( 'How long a single-use Magic Login email link stays valid before expiring (5–60 minutes).', 'cope-login' ); ?></p>
+						</div>
+						<div class="copewp-setting-row__control">
+							<div class="mk-sec-input-group-compact copewp-compact-width">
+								<input type="number" id="magic_link_ttl" name="cope_login_security_options[magic_link_ttl]" min="5" max="60" value="<?php echo esc_attr( $sec_opts['magic_link_ttl'] ); ?>">
+								<span class="mk-sec-input-group__suffix"><?php esc_html_e( 'min', 'cope-login' ); ?></span>
+							</div>
+						</div>
+					</div>
+
+					<div class="copewp-setting-row">
+						<div class="copewp-setting-row__info">
+							<label class="copewp-setting-row__title" for="enable_passkeys"><?php esc_html_e( 'Enable WebAuthn Passkeys (FIDO2)', 'cope-login' ); ?></label>
+							<p class="description"><?php esc_html_e( 'Allow users to register Touch ID, Face ID, Windows Hello, or hardware security keys in their Profile and sign in passwordlessly (requires HTTPS or localhost).', 'cope-login' ); ?></p>
+						</div>
+						<div class="copewp-setting-row__control copewp-switch-field">
+							<input type="checkbox" id="enable_passkeys" name="cope_login_security_options[enable_passkeys]" value="1" <?php checked( $sec_opts['enable_passkeys'], true ); ?>>
+						</div>
+					</div>
+				</div>
+
+				<div class="copewp-field-row copewp-field-row--divided">
+					<div class="copewp-field-label">
+						<label><?php esc_html_e( 'Enforce Passkey Policy (Enrolled Users)', 'cope-login' ); ?></label>
+						<p class="description"><?php esc_html_e( 'Users in selected roles who have registered at least one Passkey must sign in with their Passkey or a single-use recovery code instead of a password.', 'cope-login' ); ?></p>
+					</div>
+					<div class="copewp-role-pills" role="group" aria-label="<?php esc_attr_e( 'Enforce Passkey Policy Roles', 'cope-login' ); ?>">
+						<?php
+						$copewp_req_roles = isset( $sec_opts['passkey_required_roles'] ) && is_array( $sec_opts['passkey_required_roles'] ) ? $sec_opts['passkey_required_roles'] : array();
+						foreach ( $roles as $copewp_r_slug => $copewp_r_name ) :
+							?>
+							<label class="copewp-role-pill">
+								<input type="checkbox" name="cope_login_security_options[passkey_required_roles][]" value="<?php echo esc_attr( $copewp_r_slug ); ?>" <?php checked( in_array( $copewp_r_slug, $copewp_req_roles, true ), true ); ?>>
+								<span><?php echo esc_html( translate_user_role( $copewp_r_name ) ); ?></span>
+							</label>
+						<?php endforeach; ?>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
 	<!-- Role Redirects & Smart Bookmark Cookie -->
 	<div class="copewp-card">
 		<div class="copewp-card-header">

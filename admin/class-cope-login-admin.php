@@ -18,6 +18,16 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 	class Copewp_Login_Admin {
 
 		/**
+		 * Official plugin documentation URL.
+		 */
+		const DOCS_URL = 'https://easycopewp.github.io/cope-login/';
+
+		/**
+		 * WordPress.org plugin support forum URL.
+		 */
+		const SUPPORT_URL = 'https://wordpress.org/support/plugin/cope-login/';
+
+		/**
 		 * Option name for the custom login slug.
 		 *
 		 * @var string
@@ -46,14 +56,23 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 		private $audit;
 
 		/**
+		 * Magic login & temporary access instance.
+		 *
+		 * @var Copewp_Login_Magic|null
+		 */
+		private $magic;
+
+		/**
 		 * Copewp_Login_Admin constructor.
 		 *
 		 * Hooks into WordPress actions and filters.
 		 *
 		 * @param Copewp_Login_Audit|null $audit Optional audit logger instance.
+		 * @param Copewp_Login_Magic|null $magic Optional magic access instance.
 		 */
-		public function __construct( $audit = null ) {
+		public function __construct( $audit = null, $magic = null ) {
 			$this->audit = $audit ? $audit : ( class_exists( 'Copewp_Login_Audit' ) ? new Copewp_Login_Audit() : null );
+			$this->magic = $magic ? $magic : ( class_exists( 'Copewp_Login_Magic' ) ? new Copewp_Login_Magic( $this->audit ) : null );
 
 			add_action( 'admin_menu', array( $this, 'add_settings_page' ) );
 			add_action( 'admin_init', array( $this, 'register_settings' ) );
@@ -61,6 +80,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 				'plugin_action_links_' . plugin_basename( dirname( __DIR__ ) . '/cope-login.php' ),
 				array( $this, 'settings_link' )
 			);
+			add_filter( 'plugin_row_meta', array( $this, 'plugin_row_meta' ), 10, 2 );
 			add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 			add_action( 'wp_ajax_copewp_check_slug', array( $this, 'copewp_check_slug' ) );
 			add_action( 'wp_ajax_copewp_save_settings', array( $this, 'copewp_save_settings' ) );
@@ -68,6 +88,8 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 			add_action( 'wp_ajax_copewp_clear_logs', array( $this, 'copewp_clear_logs' ) );
 			add_action( 'wp_ajax_copewp_terminate_sessions', array( $this, 'copewp_terminate_sessions' ) );
 			add_action( 'wp_ajax_copewp_import_settings', array( $this, 'copewp_import_settings' ) );
+			add_action( 'wp_ajax_copewp_create_temp_link', array( $this, 'copewp_create_temp_link' ) );
+			add_action( 'wp_ajax_copewp_revoke_temp_link', array( $this, 'copewp_revoke_temp_link' ) );
 		}
 
 		/**
@@ -221,6 +243,32 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 		}
 
 		/**
+		 * Add Documentation and Support links to plugin row meta.
+		 *
+		 * @param array  $links Existing plugin row meta links.
+		 * @param string $file  Plugin basename relative to plugins directory.
+		 * @return array Modified row meta links.
+		 */
+		public function plugin_row_meta( $links, $file ) {
+			if ( plugin_basename( dirname( __DIR__ ) . '/cope-login.php' ) !== $file ) {
+				return $links;
+			}
+
+			$links[] = sprintf(
+				'<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>',
+				esc_url( self::DOCS_URL ),
+				esc_html__( 'Documentation', 'cope-login' )
+			);
+			$links[] = sprintf(
+				'<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>',
+				esc_url( self::SUPPORT_URL ),
+				esc_html__( 'Support', 'cope-login' )
+			);
+
+			return $links;
+		}
+
+		/**
 		 * Register settings, sections, and fields for the plugin.
 		 *
 		 * @return void
@@ -347,6 +395,12 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 			$sec_opts     = Copewp_Login_Security::get_options();
 			$lockouts     = Copewp_Login_Security::get_active_lockouts();
 			$audit_logs   = $this->audit ? $this->audit->get_logs() : array();
+			$temp_links   = class_exists( 'Copewp_Login_Magic' ) ? Copewp_Login_Magic::get_temp_links() : array();
+			$temp_stats   = class_exists( 'Copewp_Login_Magic' ) ? Copewp_Login_Magic::get_temp_stats() : array(
+				'total_created' => 0,
+				'by_user'       => array(),
+				'history'       => array(),
+			);
 			$roles        = function_exists( 'wp_roles' ) ? wp_roles()->get_names() : array();
 			$event_filter = 'all';
 			?>
@@ -364,6 +418,12 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 						</div>
 						<div class="copewp-sticky-header__actions">
 							<span id="copewp-dirty-badge" class="copewp-dirty-badge" hidden><?php esc_html_e( 'Unsaved changes', 'cope-login' ); ?></span>
+							<a href="<?php echo esc_url( self::DOCS_URL ); ?>" class="copewp-header-docs-btn" target="_blank" rel="noopener noreferrer">
+								<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />
+								</svg>
+								<span><?php esc_html_e( 'Documentation', 'cope-login' ); ?></span>
+							</a>
 							<input type="submit" name="submit" id="submit" class="button button-primary" value="<?php esc_attr_e( 'Save Changes', 'cope-login' ); ?>" <?php echo 'whatsnew' === $active_tab ? 'hidden' : ''; ?> />
 						</div>
 					</header>
@@ -949,47 +1009,52 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 						<div class="copewp-card copewp-card-features">
 							<div class="copewp-card-header">
 								<span class="dashicons dashicons-star-filled"></span>
-								<h3><?php esc_html_e( "What's New in v1.3.0", 'cope-login' ); ?></h3>
+								<h3><?php esc_html_e( "What's New in v1.4.0", 'cope-login' ); ?></h3>
 							</div>
 							<div class="copewp-card-body">
-								<p><?php esc_html_e( 'Version 1.3.0 turns Cope Login into a complete, zero-bloat login security & branding suite—combining URL hiding with brute-force defense, audit visibility, role redirects, and live customizer previews.', 'cope-login' ); ?></p>
+								<p><?php esc_html_e( 'Version 1.4.0 brings phishing-resistant WebAuthn Passkeys, one-time Magic Login email links, and expiring Temporary Access links—built natively with zero third-party SDK bloat.', 'cope-login' ); ?></p>
 
 								<ul class="copewp-features-list">
 									<li>
+										<span class="dashicons dashicons-id"></span>
+										<strong><?php esc_html_e( 'WebAuthn Passkeys (FIDO2):', 'cope-login' ); ?></strong>
+										<?php esc_html_e( 'Sign in with Touch ID, Face ID, Windows Hello, or hardware keys directly on your custom login screen, manage devices in User Profile, and enforce passkeys by role.', 'cope-login' ); ?>
+									</li>
+									<li>
+										<span class="dashicons dashicons-email-alt"></span>
+										<strong><?php esc_html_e( 'Passwordless Magic Login Links:', 'cope-login' ); ?></strong>
+										<?php esc_html_e( 'Send single-use, HMAC-signed login links with configurable TTL, strict per-IP/account rate limits, and anti-enumeration responses.', 'cope-login' ); ?>
+									</li>
+									<li>
+										<span class="dashicons dashicons-clock"></span>
+										<strong><?php esc_html_e( 'Temporary Admin Access Links:', 'cope-login' ); ?></strong>
+										<?php esc_html_e( 'Generate scoped, password-locked support links capped at 48 hours and 1–3 uses, with creator attribution, creation counter, and automatic session revocation.', 'cope-login' ); ?>
+									</li>
+									<li>
+										<span class="dashicons dashicons-sos"></span>
+										<strong><?php esc_html_e( 'Device Recovery Codes & WP-CLI:', 'cope-login' ); ?></strong>
+										<?php esc_html_e( '8 single-use hashed recovery codes per Passkey user plus wp cope-login reset-passkeys and revoke-temp emergency CLI commands.', 'cope-login' ); ?>
+									</li>
+									<li>
 										<span class="dashicons dashicons-shield-alt"></span>
-										<strong><?php esc_html_e( 'Brute-Force Rate Limiting & Lockouts:', 'cope-login' ); ?></strong>
-										<?php esc_html_e( 'Tracks failed login attempts by IP with configurable thresholds, IP allowlists, email alerts, and one-click admin/WP-CLI unlocking.', 'cope-login' ); ?>
-									</li>
-									<li>
-										<span class="dashicons dashicons-privacy"></span>
-										<strong><?php esc_html_e( 'Anti-Enumeration & XML-RPC Guard:', 'cope-login' ); ?></strong>
-										<?php esc_html_e( 'Blocks ?author=N scans, unauthenticated REST /wp/v2/users lookups, verbose login errors, XML-RPC multicall auth, and unused Application Passwords.', 'cope-login' ); ?>
-									</li>
-									<li>
-										<span class="dashicons dashicons-lock"></span>
-										<strong><?php esc_html_e( 'Turnstile & Hidden Honeypot:', 'cope-login' ); ?></strong>
-										<?php esc_html_e( 'Add privacy-first Cloudflare Turnstile verification or zero-config honeypot protection across Login, Lost Password, and Registration forms.', 'cope-login' ); ?>
-									</li>
-									<li>
-										<span class="dashicons dashicons-list-view"></span>
-										<strong><?php esc_html_e( 'Activity Log & Session Control:', 'cope-login' ); ?></strong>
-										<?php esc_html_e( 'Monitor successful logins, failures, lockouts, and blocked probes, and terminate active user sessions site-wide in one click.', 'cope-login' ); ?>
-									</li>
-									<li>
-										<span class="dashicons dashicons-randomize"></span>
-										<strong><?php esc_html_e( 'Role Redirects & Smart Bookmark Cookie:', 'cope-login' ); ?></strong>
-										<?php esc_html_e( 'Route users by role on login/logout and optionally let previously signed-in browsers bookmark /wp-admin/ safely.', 'cope-login' ); ?>
+										<strong><?php esc_html_e( 'Brute-Force, Turnstile & Hardening:', 'cope-login' ); ?></strong>
+										<?php esc_html_e( 'Configurable IP lockouts, CIDR allowlist, Cloudflare Turnstile, hidden honeypot, ?author=N & REST /wp/v2/users blocking, and XML-RPC guard.', 'cope-login' ); ?>
 									</li>
 									<li>
 										<span class="dashicons dashicons-visibility"></span>
-										<strong><?php esc_html_e( 'Live Preview, Presets, JSON & WP-CLI:', 'cope-login' ); ?></strong>
-										<?php esc_html_e( 'Preview designs live with zero external font downloads, apply 1-click presets, export/import JSON, and recover slugs via wp cope-login.', 'cope-login' ); ?>
+										<strong><?php esc_html_e( 'Live Customizer & Audit Log:', 'cope-login' ); ?></strong>
+										<?php esc_html_e( 'Side-by-side live login preview, native zero-CDN system fonts, 1-click presets, role redirects, activity audit table, and session termination.', 'cope-login' ); ?>
 									</li>
 								</ul>
 
 								<div class="copewp-whatsnew-prev">
-									<strong><?php esc_html_e( 'Earlier in v1.2.0–v1.2.1:', 'cope-login' ); ?></strong>
-									<?php esc_html_e( 'Modern card-based AJAX settings UI, full core wp-login.php delegation, WordPress 7.2 compatibility, and isolated media uploaders.', 'cope-login' ); ?>
+									<strong><?php esc_html_e( 'Earlier in v1.3.0 & v1.2.1:', 'cope-login' ); ?></strong>
+									<?php esc_html_e( 'Rate limiting, anti-enumeration, Turnstile, audit logging, role redirects, live customizer preview, full core wp-login.php delegation, and WordPress 7.2 + PHP 7.2–8.6 compatibility.', 'cope-login' ); ?>
+									<div class="copewp-whatsnew-links">
+										<a href="<?php echo esc_url( self::DOCS_URL ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Read Official Documentation & WP-CLI Guides', 'cope-login' ); ?> &rarr;</a>
+										<span aria-hidden="true">&middot;</span>
+										<a href="<?php echo esc_url( self::SUPPORT_URL ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Support Forum', 'cope-login' ); ?></a>
+									</div>
 								</div>
 							</div>
 						</div>
@@ -1220,6 +1285,8 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 				'smart_bookmark_cookie',
 				'override_redirect_to',
 				'enable_audit_log',
+				'enable_magic_login',
+				'enable_passkeys',
 			);
 			foreach ( $bool_keys as $key ) {
 				$sanitized[ $key ] = ! empty( $options[ $key ] );
@@ -1229,6 +1296,18 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 			$sanitized['attempt_window']       = isset( $options['attempt_window'] ) ? max( 1, min( 1440, absint( $options['attempt_window'] ) ) ) : $defaults['attempt_window'];
 			$sanitized['lockout_duration']     = isset( $options['lockout_duration'] ) ? max( 1, min( 1440, absint( $options['lockout_duration'] ) ) ) : $defaults['lockout_duration'];
 			$sanitized['audit_retention_days'] = isset( $options['audit_retention_days'] ) ? max( 1, min( 365, absint( $options['audit_retention_days'] ) ) ) : $defaults['audit_retention_days'];
+			$sanitized['magic_link_ttl']       = isset( $options['magic_link_ttl'] ) ? max( 5, min( 60, absint( $options['magic_link_ttl'] ) ) ) : $defaults['magic_link_ttl'];
+
+			$sanitized['passkey_required_roles'] = array();
+			if ( ! empty( $options['passkey_required_roles'] ) && is_array( $options['passkey_required_roles'] ) ) {
+				$valid_roles = function_exists( 'wp_roles' ) ? array_keys( wp_roles()->get_names() ) : array();
+				foreach ( $options['passkey_required_roles'] as $role_key ) {
+					$clean_role = is_scalar( $role_key ) ? sanitize_key( (string) $role_key ) : '';
+					if ( '' !== $clean_role && ( empty( $valid_roles ) || in_array( $clean_role, $valid_roles, true ) ) && ! in_array( $clean_role, $sanitized['passkey_required_roles'], true ) ) {
+						$sanitized['passkey_required_roles'][] = $clean_role;
+					}
+				}
+			}
 
 			$sanitized['ip_allowlist']         = isset( $options['ip_allowlist'] ) ? sanitize_textarea_field( (string) $options['ip_allowlist'] ) : '';
 			$sanitized['turnstile_site_key']   = isset( $options['turnstile_site_key'] ) ? sanitize_text_field( trim( (string) $options['turnstile_site_key'] ) ) : '';
@@ -1370,6 +1449,61 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 			}
 
 			wp_send_json_success( array( 'message' => __( 'Settings imported and applied.', 'cope-login' ) ) );
+		}
+
+		/**
+		 * AJAX handler to generate an expiring temporary access link.
+		 *
+		 * @return void
+		 */
+		public function copewp_create_temp_link() {
+			$this->verify_ajax_admin_request( 'copewp_admin_action' );
+			if ( ! current_user_can( 'promote_users' ) && ! current_user_can( 'create_users' ) ) {
+				wp_send_json_error( array( 'message' => __( 'You are not allowed to create temporary users.', 'cope-login' ) ), 403 );
+			}
+			if ( class_exists( 'Copewp_Login_Magic' ) && Copewp_Login_Magic::is_temp_user( get_current_user_id() ) ) {
+				wp_send_json_error( array( 'message' => __( 'Temporary access accounts cannot generate new temporary links.', 'cope-login' ) ), 403 );
+			}
+			if ( ! $this->magic ) {
+				wp_send_json_error( array( 'message' => __( 'Temporary access module is unavailable.', 'cope-login' ) ), 500 );
+			}
+
+			// phpcs:disable WordPress.Security.NonceVerification.Missing -- Checked in verify_ajax_admin_request().
+			$label    = isset( $_POST['label'] ) ? sanitize_text_field( wp_unslash( $_POST['label'] ) ) : '';
+			$role     = isset( $_POST['role'] ) ? sanitize_key( wp_unslash( $_POST['role'] ) ) : 'editor';
+			$hours    = isset( $_POST['hours'] ) ? max( 1, min( 48, absint( $_POST['hours'] ) ) ) : 24;
+			$max_uses = isset( $_POST['max_uses'] ) ? max( 1, min( 3, absint( $_POST['max_uses'] ) ) ) : 1;
+			// phpcs:enable WordPress.Security.NonceVerification.Missing
+
+			$created = $this->magic->create_temp_link( $label, $role, $hours, $max_uses );
+			if ( is_wp_error( $created ) ) {
+				wp_send_json_error( array( 'message' => $created->get_error_message() ), 400 );
+			}
+
+			$created['expires_formatted'] = function_exists( 'wp_date' ) ? wp_date( 'Y-m-d H:i', (int) $created['expires'] ) : date_i18n( 'Y-m-d H:i', (int) $created['expires'] );
+			$created['created_formatted'] = function_exists( 'wp_date' ) ? wp_date( 'Y-m-d H:i', (int) $created['created_at'] ) : date_i18n( 'Y-m-d H:i', (int) $created['created_at'] );
+			wp_send_json_success( $created );
+		}
+
+		/**
+		 * AJAX handler to revoke an expiring temporary access link.
+		 *
+		 * @return void
+		 */
+		public function copewp_revoke_temp_link() {
+			$this->verify_ajax_admin_request( 'copewp_admin_action' );
+			if ( ! $this->magic ) {
+				wp_send_json_error( array( 'message' => __( 'Temporary access module is unavailable.', 'cope-login' ) ), 500 );
+			}
+
+			// phpcs:disable WordPress.Security.NonceVerification.Missing -- Checked in verify_ajax_admin_request().
+			$link_id = isset( $_POST['link_id'] ) ? sanitize_key( wp_unslash( $_POST['link_id'] ) ) : '';
+			// phpcs:enable WordPress.Security.NonceVerification.Missing
+			if ( '' === $link_id || ! $this->magic->revoke_temp_link( $link_id ) ) {
+				wp_send_json_error( array( 'message' => __( 'Temporary access link not found.', 'cope-login' ) ), 404 );
+			}
+
+			wp_send_json_success( array( 'message' => __( 'Temporary access link revoked.', 'cope-login' ) ) );
 		}
 
 		/**

@@ -11,5 +11,6 @@ node_modules
 CHANGELOG.md
 README.md
 SECURITY.md
+docs
 full.log
 .DS_Store

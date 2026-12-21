@@ -2,6 +2,8 @@
 
 **Change your WordPress login URL from the default `wp-login.php` or `/wp-admin` to anything you like. This helps protect your site from brute-force attacks and automated login attempts by making your login page harder to find.**
 
+**Documentation:** https://easycopewp.github.io/cope-login/
+
 ## Features
 
 - Change your login URL to anything you want (e.g., `https://yourdomain.com/my-login`)
@@ -61,6 +63,12 @@ No. This plugin manages the login URL independently. Do not change the Permalink
 Cope Login is lightweight and should not conflict with most plugins. However, if you use other plugins that change the login URL, only one should be active at a time.
 
 ## Changelog
+
+### 1.4.0
+
+- Added Passwordless Magic Login email links (single-use HMAC-SHA256 tokens, rate-limited, enumeration-safe)
+- Added zero-dependency WebAuthn / FIDO2 Passkey authentication (pure-PHP CBOR + OpenSSL `ES256`/`RS256`), profile credential management, per-role passkey policy, single-use recovery codes, and `wp cope-login reset-passkeys`
+- Added expiring Temporary Access Links capped at 2 days (48h max) and 1–3 uses with creator & creation count logging, automatic session destruction, and `wp cope-login revoke-temp`
 
 ### 1.3.0
 
