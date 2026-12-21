@@ -780,6 +780,12 @@ assert_eq(count($audit->get_logs('failed')), 1, 'audit log filters by event type
 $audit->clear_logs();
 assert_eq(count($audit->get_logs('all')), 0, 'clear_logs empties audit log');
 
+// 8b. Admin Plugin Row Meta Documentation Links
+$row_links_match = $admin->plugin_row_meta([], plugin_basename(dirname(__DIR__) . '/cope-login.php'));
+assert_eq(count($row_links_match), 2, 'plugin_row_meta appends Documentation and Support links for cope-login');
+assert_eq(strpos($row_links_match[0], 'https://easycopewp.github.io/cope-login/') !== false, true, 'plugin_row_meta links to official documentation');
+assert_eq(count($admin->plugin_row_meta([], 'other-plugin/other-plugin.php')), 0, 'plugin_row_meta ignores unrelated plugins');
+
 // 9. Admin security sanitization
 $san_sec = $admin->sanitize_security_options([
     'enable_rate_limit' => '1',

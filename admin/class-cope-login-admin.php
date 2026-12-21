@@ -18,6 +18,16 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 	class Copewp_Login_Admin {
 
 		/**
+		 * Official plugin documentation URL.
+		 */
+		const DOCS_URL = 'https://easycopewp.github.io/cope-login/';
+
+		/**
+		 * WordPress.org plugin support forum URL.
+		 */
+		const SUPPORT_URL = 'https://wordpress.org/support/plugin/cope-login/';
+
+		/**
 		 * Option name for the custom login slug.
 		 *
 		 * @var string
@@ -70,6 +80,7 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 				'plugin_action_links_' . plugin_basename( dirname( __DIR__ ) . '/cope-login.php' ),
 				array( $this, 'settings_link' )
 			);
+			add_filter( 'plugin_row_meta', array( $this, 'plugin_row_meta' ), 10, 2 );
 			add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 			add_action( 'wp_ajax_copewp_check_slug', array( $this, 'copewp_check_slug' ) );
 			add_action( 'wp_ajax_copewp_save_settings', array( $this, 'copewp_save_settings' ) );
@@ -232,6 +243,32 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 		}
 
 		/**
+		 * Add Documentation and Support links to plugin row meta.
+		 *
+		 * @param array  $links Existing plugin row meta links.
+		 * @param string $file  Plugin basename relative to plugins directory.
+		 * @return array Modified row meta links.
+		 */
+		public function plugin_row_meta( $links, $file ) {
+			if ( plugin_basename( dirname( __DIR__ ) . '/cope-login.php' ) !== $file ) {
+				return $links;
+			}
+
+			$links[] = sprintf(
+				'<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>',
+				esc_url( self::DOCS_URL ),
+				esc_html__( 'Documentation', 'cope-login' )
+			);
+			$links[] = sprintf(
+				'<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>',
+				esc_url( self::SUPPORT_URL ),
+				esc_html__( 'Support', 'cope-login' )
+			);
+
+			return $links;
+		}
+
+		/**
 		 * Register settings, sections, and fields for the plugin.
 		 *
 		 * @return void
@@ -381,6 +418,10 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 						</div>
 						<div class="copewp-sticky-header__actions">
 							<span id="copewp-dirty-badge" class="copewp-dirty-badge" hidden><?php esc_html_e( 'Unsaved changes', 'cope-login' ); ?></span>
+							<a href="<?php echo esc_url( self::DOCS_URL ); ?>" class="button button-secondary copewp-header-docs-btn" target="_blank" rel="noopener noreferrer">
+								<span class="dashicons dashicons-book-alt" aria-hidden="true"></span>
+								<?php esc_html_e( 'Documentation', 'cope-login' ); ?>
+							</a>
 							<input type="submit" name="submit" id="submit" class="button button-primary" value="<?php esc_attr_e( 'Save Changes', 'cope-login' ); ?>" <?php echo 'whatsnew' === $active_tab ? 'hidden' : ''; ?> />
 						</div>
 					</header>
@@ -1007,6 +1048,11 @@ if ( ! class_exists( 'Copewp_Login_Admin' ) ) {
 								<div class="copewp-whatsnew-prev">
 									<strong><?php esc_html_e( 'Earlier in v1.3.0 & v1.2.1:', 'cope-login' ); ?></strong>
 									<?php esc_html_e( 'Rate limiting, anti-enumeration, Turnstile, audit logging, role redirects, live customizer preview, full core wp-login.php delegation, and WordPress 7.2 + PHP 7.2–8.6 compatibility.', 'cope-login' ); ?>
+									<div class="copewp-whatsnew-links">
+										<a href="<?php echo esc_url( self::DOCS_URL ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Read Official Documentation & WP-CLI Guides', 'cope-login' ); ?> &rarr;</a>
+										<span aria-hidden="true">&middot;</span>
+										<a href="<?php echo esc_url( self::SUPPORT_URL ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Support Forum', 'cope-login' ); ?></a>
+									</div>
 								</div>
 							</div>
 						</div>

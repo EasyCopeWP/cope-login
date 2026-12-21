@@ -79,6 +79,24 @@
     flex-wrap: wrap;
 }
 
+#copewp-login-settings-wrap .copewp-header-docs-btn {
+    height: 38px;
+    min-height: 38px;
+    padding: 0 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    gap: 6px;
+    margin: 0;
+    box-sizing: border-box;
+    text-decoration: none;
+}
+
+#copewp-login-settings-wrap .copewp-header-docs-btn .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
 .copewp-dirty-badge {
     display: inline-flex;
     align-items: center;
@@ -1457,6 +1475,24 @@
     border-top: 1px solid var(--cope-border);
     font-size: 13px;
     color: var(--cope-text-muted);
+}
+
+.copewp-whatsnew-links {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.copewp-whatsnew-links a {
+    color: var(--cope-primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.copewp-whatsnew-links a:hover {
+    text-decoration: underline;
 }
 
 /* Toast Notifications */
